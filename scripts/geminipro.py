@@ -184,8 +184,10 @@ API directly.
   case-insensitively in API_MODELS: gemini-carbon -> gemini-4-carbon, gemini-neon and its API
   id gemini-4-neon -> gemini-4-neon (both spellings get every Neon rule), gemini-4-hydrogen ->
   gemini-4-hydrogen. Any other model never goes to the API (app path only).
-- Neon is API-only (2026-11-19; the app accounts have no Neon slug): a gemini-neon launch never
-  enters the app path. Wherever another model would go to the app (api_attempt not_run,
+- Neon is API-only by default (2026-11-19; the app then had no Neon slug): a gemini-neon launch
+  enters the app path only with GEMINIPRO_NEON_APP=1 (2026-12-01: the app offers gemini-neon;
+  either spelling picks the app model gemini-neon, no thinking level; 0 or unset = API-only,
+  any other value exit 64). Without the opt-in it never enters the app path. Wherever another model would go to the app (api_attempt not_run,
   skipped, or failed with a proven rejection - the API off, no key, gemini-api not on PATH,
   the day ceiling, a reservation the ceiling refuses, the CLI gone at the spawn, a 4xx
   rejection - or GEMINIPRO_API_PRIMARY=0) it ends with exit 4 model_not_available, the reason
@@ -261,8 +263,11 @@ API directly.
     (api_envelope); (4) its error_type is in
     API_REJECT_TYPES (from classify.go: rate_limit_error, validation_error,
     authentication_error, authorization_error, not_found, service_disabled,
-    billing_disabled - server_error and any unknown type never qualify); (5) its top-level
-    status_code is a well-formed int 400 / 401 / 403 / 404 / 429 (missing, null, string,
+    billing_disabled - server_error and any unknown type never qualify; one exception,
+    2026-12-01: api_error with status_code exactly 402 and error.code exactly the string
+    "payment_required" - a depleted prepay balance - qualifies, every other rule still
+    applying); (5) its top-level status_code is a well-formed int 400 / 401 / 403 / 404 / 429, or 402 under (4)'s
+    payment_required exception (missing, null, string,
     float or bool: no evidence); `error`, when present, is an object (a list, string or null:
     no evidence) whose code, when it is a number, is an exact int equal to it (a float, even
     429.0, or a bool: no evidence); (6) it carries no interaction field (API_GENERATION_KEYS)
@@ -369,7 +374,8 @@ below (the brief gate does not refuse it in this mode).
   in argv or the body). Never --stdin or @- (the guard refuses them). The directory is
   removed on every path. The --model / GEMINIPRO_MODEL choice is ignored on this path; a
   gemini-neon launch in this mode is exit 4 model_not_available before any app work (Neon is
-  API-only; relaunch with --model gemini-carbon), and a Neon GEMINIPRO_API_MODEL (gemini-neon
+  API-only; relaunch with --model gemini-carbon) unless GEMINIPRO_NEON_APP=1, which runs it on
+  the app as gemini-neon, and a Neon GEMINIPRO_API_MODEL (gemini-neon
   or gemini-4-neon, any case) is exit 64 usage_error before any admission.
 - Timing: per attempt min(GEMINIPRO_API_TIMEOUT, time left - API_MARGIN); at most 2
   attempts, the 2nd only after a non-zero exit whose stderr JSON says error_type
@@ -443,6 +449,8 @@ below (the brief gate does not refuse it in this mode).
   the wrapper starts - before argument parsing and any output, in every mode - so any
   text carrying it (a usage error, an app answer, a reason, CLI output) is scrubbed like
   the cookie values; a shorter value is never registered and never used.
+Wrapper internals (moved from pro-consult.md 2026-12-01)
+Neon has no app path unless GEMINIPRO_NEON_APP=1 (2026-12-01; then it enters the app like Carbon): where the steps that follow would enter the app, a Neon launch without the opt-in exits 4 `model_not_available` instead (pro-consult.md, "Fallback ladder"). The wrapper falls back to the Gemini app (the app path on JC's Google AI Pro login, `GEMINIPRO_ACCOUNT`) only on positive evidence that the API did not answer: the CLI not found before spawn, the key missing, the API day ceiling reached, an unmapped model, or a proven rejection, which needs all of: the CLI exits non-zero and not 9 (the guard's exit), stdout is empty, and stderr is zero or more of the CLI's known progress lines followed by exactly one error envelope and nothing after it, whose `error_type` is a rejection type (never `server_error`, never an unknown type; one exception: `api_error` with status 402 and `error.code` exactly `payment_required`, a depleted prepay balance) and whose status is 400, 401, 403, 404 or 429 (402 only under that exception). The envelope is parsed strictly: NaN or Infinity refuses it, and the status counts only as an exact integer (a float such as 429.0, or a boolean, is no evidence). It is no evidence either when its `error` is not an object, when it has a `body` key, when any value nested anywhere in it carries a generation key (`steps`, `outputs`, `candidates`, `status=completed`, `object`), or when its `exit_code` key differs from the CLI's actual exit code. A local fault never opens the app: an unreadable API ledger, or a damaged one (decoded strictly: invalid UTF-8, a NUL, or an unparseable, blank or whitespace-only line before the last; a torn last line, the crash-during-append case, is skipped and the next row is marked `after_torn_line`, while a valid last row that only lacks its newline gets the newline back and no marker), a reservation that cannot be written or locked, too little time left, an explicitly configured `GEMINIPRO_API_CLI` path that cannot be stat'ed for any reason (a dangling link or an unreachable network path included) or is not a regular file, or a `gemini-api` path that contains the key refuses the launch with no transport at all (exit 2 for such a CLI path, exit 3 for a ledger or logging fault, exit 5 for no time). Ledger damage first found inside the locked reservation keeps its reason (the line number) up to the status line and exits 3 in both modes. Only the default lookup finding no `gemini-api` on PATH counts as "CLI not found". A `gemini-api` guard content denial is terminal: the brief is never sent to the app; with empty stdout it counts as a denial only when stderr is exactly the guard's pre-spawn denial line and its footer, and any other stderr around a denial-looking line is exit 6 `outcome_unknown`. Primary mode turns off the CLI's own retries, so one admitted attempt is at most one upstream request. Everything else after a possible dispatch - a 5xx, a timeout, partial or invalid output, answer text that is not encodable UTF-8, an error envelope followed by other text, a mix of rejection and generation - is exit 6 `outcome_unknown`; an interrupt after a possible dispatch is recorded `outcome_unknown` (the exit stays 130). Neither is retried on either transport or resent to the app, and an API failure never latches the run slug. A brief that contains the key is refused on every route (never sent, never silently scrubbed).
 """
 import asyncio
 import contextlib
@@ -525,9 +533,13 @@ KILL_WAIT = 12        # the backstop waits this long for its verified tree step;
 # a model not in this table never goes to the API (app path only)
 API_MODELS = {"gemini-carbon": "gemini-4-carbon", "gemini-neon": "gemini-4-neon",
               "gemini-4-neon": "gemini-4-neon", "gemini-4-hydrogen": "gemini-4-hydrogen"}
-# Gemini 4 Neon (2026-11-19): API-only - never the app path (module docstring, "API primary")
+# Gemini 4 Neon (2026-11-19): API-only unless GEMINIPRO_NEON_APP=1 (below; module docstring, "API primary")
 API_NEON = "gemini-4-neon"
 NEON_RELAUNCH = "relaunch with --model gemini-carbon"
+# 2026-12-01: the app now offers Neon (--status lists gemini-neon). A Neon launch enters the app
+# path only with GEMINIPRO_NEON_APP=1 (opt-in; the app gets no thinking level). Unset or 0 keeps
+# Neon API-only, the protection pro-consult.md needs for excluded-category briefs.
+NEON_APP_ENV, NEON_APP_MODEL = "GEMINIPRO_NEON_APP", "gemini-neon"
 # generation_config.thinking_level for gemini-4-neon (GEMINIPRO_NEON_THINKING), per Google's
 # thinking docs (aistudio.google.com/docs/thinking, read 2026-11-19: low, medium, high, xhigh;
 # Google's default is high, this wrapper's is medium - proven live through the guarded CLI)
@@ -536,6 +548,7 @@ NEON_THINKING_DEFAULT = "medium"
 API_DAY_CEILING = 40  # GEMINIPRO_API_DAY_CEILING default: CLI attempts per local day, 0 = API off
 API_LEDGER_SUFFIX = "-api-day.jsonl"  # the reservation ledger, next to the usage log
 API_REJECT_STATUS = frozenset((400, 401, 403, 404, 429))  # proven rejections: the app may follow
+API_PAYMENT_STATUS, API_PAYMENT_CODE = 402, "payment_required"  # prepay depleted (api_rejection)
 # The error types of an API refusal before generation (FIX-4 N1), from gemini-api v0.4.4
 # internal/output/classify.go: classifyHTTPStatus (401 authentication_error, 403
 # authorization_error, 404 not_found, 400 validation_error, 429 rate_limit_error) and the reason
@@ -791,11 +804,27 @@ HARNESS_SCRIPT = r'''
 import json as _gp_json
 _GP_URL = "https://gemini.google.com/app"
 _GP_NAMES = ("__Secure-1PSID", "__Secure-1PSIDTS")
+_GP_EXTRA_DOMAINS = (".google.com", "gemini.google.com", ".gemini.google.com")
 def _gp_pick(_cookies):
-    _v = {}
+    # 2026-12-01: Google's app page now 302s to ServiceLogin unless the other __Secure-*
+    # session cookies (1PSIDCC, 1PSIDRTS, the 3P set, __Secure-OSID on gemini.google.com)
+    # ride along with 1PSID/1PSIDTS; they go out as "extra" and are set on .google.com like
+    # 1PSID (the wrapper's own requests go only to Gemini and Google endpoints).
+    # Same-name extras: the path-"/" cookie wins, then the most specific allowed domain.
+    _v, _x, _rank = {}, {}, {}
     for _k in _cookies or []:
-        if _k.get("domain") == ".google.com" and _k.get("name") in _GP_NAMES and _k.get("value"):
-            _v[_k["name"]] = _k["value"]
+        _n, _d, _val = _k.get("name") or "", _k.get("domain") or "", _k.get("value")
+        if not _val:
+            continue
+        if _d == ".google.com" and _n in _GP_NAMES:
+            _v[_n] = _val
+        elif _d in _GP_EXTRA_DOMAINS and _n.startswith("__Secure-") and _n not in _GP_NAMES:
+            _r = ((_k.get("path") or "/") != "/", ("gemini.google.com", ".gemini.google.com",
+                                                    ".google.com").index(_d))
+            if _n not in _rank or _r < _rank[_n]:
+                _x[_n], _rank[_n] = _val, _r
+    if _x:
+        _v["extra"] = _x
     return _v
 _gp_out = {"v": 2, "bc_fields": [], "default_jar": None, "contexts": [], "errors": []}
 _gp_infos = cdp("Target.getTargets").get("targetInfos", [])
@@ -834,7 +863,7 @@ for _c in _gp_order:
                 _gp_out["errors"].append("detach: %s" % str(_e)[:160])
         if _v.get("__Secure-1PSID"):
             _rec.update(via=_t.get("type") + "/Network.getCookies", psid=_v.get("__Secure-1PSID"),
-                        psidts=_v.get("__Secure-1PSIDTS"))
+                        psidts=_v.get("__Secure-1PSIDTS"), extra=_v.get("extra") or {})
             break
     _gp_out["contexts"].append(_rec)
 _bs = None
@@ -847,7 +876,8 @@ if _bs:
         _v = _gp_pick(cdp("Storage.getCookies", session_id=_bs).get("cookies"))
         _gp_out["default_jar"] = {"ctx": _gp_default, "via": "browser/Storage.getCookies",
                                   "psid": _v.get("__Secure-1PSID"),
-                                  "psidts": _v.get("__Secure-1PSIDTS")}
+                                  "psidts": _v.get("__Secure-1PSIDTS"),
+                                  "extra": _v.get("extra") or {}}
     except Exception as _e:
         _gp_out["errors"].append("browser storage: %s" % str(_e)[:160])
     finally:
@@ -872,9 +902,15 @@ def harness_env(base):
 
 
 class Candidate:
-    def __init__(self, ctx, via, psid, psidts, is_default):
+    def __init__(self, ctx, via, psid, psidts, is_default, extra=None):
         self.ctx, self.via, self.psid, self.psidts, self.is_default = (
             ctx, via, psid, psidts, is_default)
+        # the context's other __Secure-* session cookies (see _gp_pick); str values of SECRET_MIN+
+        # chars only, so every value sent is one remember_secret registers for scrubbing
+        self.extra = {k: v for k, v in (extra or {}).items()
+                      if isinstance(k, str) and k.startswith("__Secure-")
+                      and k not in ("__Secure-1PSID", "__Secure-1PSIDTS")
+                      and isinstance(v, str) and len(v) >= SECRET_MIN}
 
     @property
     def key(self):
@@ -916,6 +952,10 @@ def read_candidates(env, timeout, test_context=None):
             if isinstance(rec, dict):
                 remember_secret(rec.get("psid"))
                 remember_secret(rec.get("psidts"))
+                if isinstance(rec.get("extra"), dict):
+                    for _xv in rec["extra"].values():
+                        if isinstance(_xv, str):
+                            remember_secret(_xv)
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", "replace")
         hint = ("its daemon is not running" if re.search(r"not running|no daemon|connection refused",
@@ -943,17 +983,20 @@ def read_candidates(env, timeout, test_context=None):
                 break
         if home is None:
             recs.append({"ctx": dj.get("ctx"), "via": dj.get("via"), "psid": dj["psid"],
-                         "psidts": dj.get("psidts"), "is_default": True})
+                         "psidts": dj.get("psidts"), "is_default": True,
+                         "extra": dj.get("extra")})
         else:
             home["is_default"] = True
             if not home.get("psid"):
-                home.update(via=dj.get("via"), psid=dj["psid"], psidts=dj.get("psidts"))
+                home.update(via=dj.get("via"), psid=dj["psid"], psidts=dj.get("psidts"),
+                            extra=dj.get("extra"))
     seen, out = set(), []
     for c in recs:
         psid = c.get("psid")
         if not psid or psid in seen:
             continue
-        cand = Candidate(c.get("ctx"), c.get("via"), psid, c.get("psidts"), bool(c.get("is_default")))
+        cand = Candidate(c.get("ctx"), c.get("via"), psid, c.get("psidts"), bool(c.get("is_default")),
+                         c.get("extra") if isinstance(c.get("extra"), dict) else None)
         if test_context and not cand.key.startswith(test_context):
             continue
         seen.add(psid)
@@ -1413,6 +1456,8 @@ async def open_verified(cands, init_timeout, context_out):
     for cand in cands:
         STATE.reset_attempt()
         client = h["gc"].GeminiClient(cand.psid, cand.psidts or None)
+        if getattr(cand, "extra", None):
+            client.cookies = dict(cand.extra)   # set on .google.com, before init (_gp_pick)
         try:
             await client.init(timeout=init_timeout, auto_close=False, auto_refresh=False,
                               verbose=False)
@@ -1883,14 +1928,24 @@ def api_rejection(obj, rc):
     if not isinstance(obj, dict):
         return None
     etype = obj.get("error_type")
-    if not isinstance(etype, str) or etype not in API_REJECT_TYPES:
+    if not isinstance(etype, str):
+        return None
+    # 2026-12-01 (gemini-api 0.5.0): a depleted prepay balance is error_type api_error (the
+    # CLI's catch-all, otherwise never evidence) with status_code 402 and error.code
+    # "payment_required". Only that exact conjunction qualifies (checked below, with every
+    # other rule): stream false + one attempt = one response, so a 402 carries no generation.
+    payment = etype == "api_error"
+    if not payment and etype not in API_REJECT_TYPES:
         return None
     if any(k in obj for k in API_GENERATION_KEYS) or "body" in obj or _nested_generation(obj):
         return None
     if "exit_code" in obj and (_int(obj["exit_code"]) is None or obj["exit_code"] != rc):
         return None
     status = _int(obj.get("status_code"))
-    if status is None or status not in API_REJECT_STATUS:
+    if payment:
+        if status != API_PAYMENT_STATUS:
+            return None
+    elif status is None or status not in API_REJECT_STATUS:
         return None
     err = obj.get("error", _ABSENT)
     if err is _ABSENT:
@@ -1898,6 +1953,10 @@ def api_rejection(obj, rc):
     elif not isinstance(err, dict):  # a list (even one the CLI would unwrap), string or null
         return None
     nested = err.get("code")
+    if payment:
+        if type(nested) is not str or nested != API_PAYMENT_CODE:
+            return None
+        return "HTTP %d %s" % (status, API_PAYMENT_CODE)
     if isinstance(nested, (int, float)) and (_int(nested) is None or nested != status):
         return None
     return "HTTP %d" % status
@@ -2113,8 +2172,9 @@ class Wrapper:
         self.account_error = None   # API primary job mode: a blank account refuses only the app path
         self.pre_admitted = False   # the job was admitted by the API step, before the app path
         self.api_day = None         # --status: "<n>/<ceiling>"
-        self.neon = False           # config(): the requested model maps to gemini-4-neon (API-only)
+        self.neon = False           # config(): the requested model maps to gemini-4-neon (API-only unless neon_app)
         self.neon_thinking = NEON_THINKING_DEFAULT  # config(): GEMINIPRO_NEON_THINKING
+        self.neon_app = False       # config(): GEMINIPRO_NEON_APP=1 lets Neon enter the app path
 
     # ---- config -----------------------------------------------------------------
     def parse_args(self):
@@ -2215,6 +2275,10 @@ class Wrapper:
                 raise Exit(64, "usage_error", "GEMINIPRO_NEON_THINKING must be one of %s"
                            % ", ".join(NEON_THINKING_LEVELS))
             self.neon_thinking = level
+        neon_app = (e.get(NEON_APP_ENV) or "").strip()
+        if neon_app not in ("", "0", "1"):
+            raise Exit(64, "usage_error", "%s must be 0 or 1" % NEON_APP_ENV)
+        self.neon_app = neon_app == "1"
         if (not self.primary_mode and not self.status_mode
                 and API_MODELS.get(self.api_model.strip().lower()) == API_NEON):
             # Neon is API-only and never the legacy backup (either spelling; never echoed)
@@ -2481,7 +2545,10 @@ class Wrapper:
             self.account_ok = True
             self.remember_context()
             self.meter_gate(client.usage_info)  # before pick_model / admit: a refusal admits nothing
-            model = pick_model(client, self.model)
+            model = pick_model(client, NEON_APP_MODEL if self.neon else self.model)
+            if model.model_name.strip().lower() == NEON_APP_MODEL and not self.neon_app:
+                # an alias (neon, Neon, the app's own id) resolved to app Neon: same opt-in rule
+                raise self.neon_refusal("an app alias resolved to %s" % NEON_APP_MODEL)
             if self.job_id is not None and self.key_in(model.model_name):  # the record carries it
                 raise Exit(3, "log_failure", "the app's model name would carry the API key into "
                            "the usage record - nothing sent")
@@ -2791,7 +2858,7 @@ class Wrapper:
         a local fault that refuses the launch). Only an unmapped model, the API off, a missing
         key, a CLI not found before the spawn (or at it: ApiNotStarted), the day ceiling and a
         proven rejection reach the app; a local fault never does (refuse below). For gemini-neon
-        those returns end in run_primary's exit 4 instead (API-only, never the app)."""
+        without GEMINIPRO_NEON_APP=1 those returns end in run_primary's exit 4 instead (API-only)."""
         requested = self.model
         api_model = API_MODELS.get((requested or "").strip().lower())
         self.trigger = {"api_attempt": "not_run", "api_reason": None, "requested_model": requested}
@@ -2799,7 +2866,8 @@ class Wrapper:
         def fallback(state, why):
             self.trigger.update(api_attempt=state, api_reason=scrub(why)[:API_REASON_MAX])
             log("API attempt %s: %s - %s." % (state.replace("_", " "), why, (
-                "gemini-neon is API-only, the app path is not entered" if self.neon
+                "gemini-neon is API-only, the app path is not entered"
+                if self.neon and not self.neon_app
                 else "the app path follows")))
 
         def refuse(code, status, state, why):
@@ -2993,7 +3061,7 @@ class Wrapper:
                 late.status if isinstance(late, Exit) else type(late).__name__))
         if self.answer is not None:
             return
-        if self.neon:  # the ONE Neon check: no API return without an answer enters the app
+        if self.neon and not self.neon_app:  # the ONE Neon check (opt-in: GEMINIPRO_NEON_APP=1)
             raise self.neon_refusal("API attempt %s: %s" % (self.trigger["api_attempt"],
                                                             self.trigger["api_reason"]))
         if self.account_error is not None:
@@ -3012,7 +3080,7 @@ class Wrapper:
                 exc.status if isinstance(exc, Exit) else type(exc).__name__))
 
     def neon_refusal(self, why):
-        """gemini-neon is API-only: where another model would enter the app, exit 4
+        """gemini-neon without GEMINIPRO_NEON_APP=1 is API-only: where another model would enter the app, exit 4
         model_not_available naming the spelling the launch used, the API state (why) and the
         Carbon relaunch. Never latches
         (an API failure never does; the record of an admitted job is failed, unlatched)."""
@@ -3154,7 +3222,7 @@ class Wrapper:
 
     def run_legacy(self, prompt):
         """GEMINIPRO_API_PRIMARY=0: the app path first, the API backup on its exit 2 / 8."""
-        if self.neon:  # API-only: before any app work (harden, harness, cookies)
+        if self.neon and not self.neon_app:  # API-only unless opted in, before any app work
             raise self.neon_refusal("GEMINIPRO_API_PRIMARY=0 is the legacy app-first mode, which "
                                     "would enter the app")
         try:

@@ -1,6 +1,6 @@
-# Lead mode deltas - Lane B, transports, Gemini seats
+# Lead mode deltas - Lane B, transports, Gemini seats, Build cases
 
-Reached from: lead-mode.md - the seat rubric row for Lane B, the Gemini seats line under the seat rubric, the first Codex launch, and the model notes before Gate 1
+Reached from: lead-mode.md - the seat rubric row for Lane B, the Gemini seats line under the seat rubric, the first Codex launch, the Build section (a UI surface or a CODEX task), and the model notes before Gate 1
 
 ## Lead mode delta - Lane B (Astra solo)
 
@@ -72,6 +72,12 @@ Lead mode the lead launches and verifies each one.
 - Reviewer G rows are OPEN findings (above). The other seats' items are
   `G<n>` leads you verify before they become findings; never Reviewer
   A/B/C, never a pass/fail, never a blocker.
+
+## Lead mode delta - Build cases
+
+- **Design block:** a UI surface gets its `## Design (from design-pass)` block first - on an Opus 5.5 session you run the `design-pass` skill; a Sonnet or Haiku session makes one `model-router:designer` call stating `Pass: INTERNAL`, or `Pass: CLIENT` with the brief as given, client-E included (JC 2026-10-31; no marker: designer.md infers it). It goes into the builder spec; its Gates and Verify sub-blocks go into the review spec.
+- **CODEX tasks** go out as one job for the gate seat's thread: `<scratch>/fabstra-codex-<name>.md` holds those tasks verbatim, per specs.md "Codex-side tasks", the stack rules, and the clause of the model that runs as parent (specs.md "Codex parent clauses"; hop rules: transport.md, Model pins); launch with `--write` (transport.md, plus its delta in "Lead mode delta - transports" (above)).
+- **Schedule by READINESS, not by owner:** a task is ready when its whole DEPENDS ON chain has landed and none of it is blocked on the user. The first message launches every ready CODEX task as one job beside your first ready BUILDER work; the rest go out as their chains complete (later CODEX tasks as their own jobs).
 
 ## Model notes (for the model running this session)
 

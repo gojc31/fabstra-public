@@ -98,8 +98,8 @@ check across the set, per above, not a content check).
 ## Codex surface rules (Pro home)
 
 Surface jobs launch with the gate seat's model and an explicit effort, the
-effective one (the rubric row's or the user's effort word; xhigh on an
-excluded-category build - phases.md, "Effort rubric (Sol and Astra)"):
+effective one (the rubric row's or the user's effort word; xhigh on a
+build in the xhigh six - phases.md, "Effort rubric (Sol and Astra)"):
 `--model gpt-6.2-sol` by default, `gpt-6.2-astra` on an Astra row. A cooling
 or rejected surface job hops by the hop rules (transport.md, Model pins)
 with one local change: the plugins exist only on the Pro home, which passed

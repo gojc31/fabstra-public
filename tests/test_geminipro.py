@@ -64,6 +64,7 @@ TRIGGER_KEYS = {"backup", "primary_exit", "primary_reason", "requested_model"}
 API_KEY = ("FAKEAPIKEY" + uuid.uuid4().hex + uuid.uuid4().hex)[:40]
 CARBON = ["c4rb0n1d", "Carbon", "Most capable"]
 FAST = ["f4571d", "Fast", "Quick answers"]
+NEON = ["n30n1d", "Neon", "Deep reasoning"]
 
 
 # --------------------------------------------------------------------------
@@ -74,6 +75,7 @@ class World:
     def __init__(self):
         self.accounts = {PSID: RIGHT, OTHER_PSID: WRONG}
         self.status_code = 1000
+        self.extra_models = []      # app models beyond Carbon/Fast (Neon on the app, 2026-12-01)
         self.gen_mode = "ok"
         self.answer = "391"
         self.requests = []          # (method, url, {cookie: value})
@@ -116,7 +118,7 @@ def _batch_body(rpcid):
     if rpcid == GRPC.GET_USER_STATUS:
         if WORLD.omit_user_status:
             return None
-        return [None] * 14 + [WORLD.status_code, [CARBON, FAST], [], []]
+        return [None] * 14 + [WORLD.status_code, [CARBON, FAST] + WORLD.extra_models, [], []]
     if rpcid == GRPC.GET_USAGE_INFO:
         return None if WORLD.usage is None else [2, WORLD.usage, False]
     if rpcid == GRPC.GET_ABUSE_STATUS:
@@ -4997,3 +4999,259 @@ def test_default_is_neon(world, env, capfd, tmp_path):
     assert st["requested_model"] == "gemini-neon", st
     body = json.loads(WORLD.api.calls[0]["body_raw"])
     assert body == _neon_body() and list(body) == list(_neon_body()), body
+
+
+# --------------------------------------------------------------------------
+# 2026-12-01: payment_required (402) is a proven rejection; Neon on the app is opt-in
+# (GEMINIPRO_NEON_APP=1); Chrome's other __Secure-* cookies ride along as extras
+# --------------------------------------------------------------------------
+
+PAY_MSG = "Your prepayment credits are depleted. Please go to AI Studio."
+PAY402 = cli_error(1, 402, "api_error", None, PAY_MSG, {"code": "payment_required", "message": PAY_MSG})
+
+
+def test_payment_required_402_is_a_proven_rejection(world):
+    assert gp.api_rejection(json.loads(PAY402[2]), 1) == "HTTP 402 payment_required"
+
+
+@pytest.mark.parametrize("case", ["other_code", "numeric_code", "status_403", "status_str",
+                                  "other_type", "no_error", "exit_mismatch", "generation"])
+def test_payment_required_near_misses_are_no_evidence(world, case):
+    obj = json.loads(PAY402[2])
+    rc = 1
+    if case == "other_code":
+        obj["error"]["code"] = "quota_exceeded"
+    elif case == "numeric_code":
+        obj["error"]["code"] = 402
+    elif case == "status_403":
+        obj["status_code"] = 403
+    elif case == "status_str":
+        obj["status_code"] = "402"
+    elif case == "other_type":
+        obj["error_type"] = "server_error"
+    elif case == "no_error":
+        del obj["error"]
+    elif case == "exit_mismatch":
+        rc = 2
+    elif case == "generation":
+        obj["outputs"] = []
+    assert gp.api_rejection(obj, rc) is None, case
+
+
+def test_payment_required_falls_back_to_the_app_for_carbon(world, env, capfd, tmp_path):
+    e = primary_env(env, tmp_path)
+    WORLD.api.script = [PAY402]
+    code, st, _, _ = run(capfd, tmp_path, e)
+    assert code == 0 and st["status"] == "ok" and st["via"] == "app", st
+    assert st["api_attempt"] == "failed" and "402" in st["api_reason"], st
+    assert len(WORLD.api.calls) == 1 and WORLD.generate_calls == 1
+
+
+def test_payment_required_with_stdout_stays_outcome_unknown(world, env, capfd, tmp_path):
+    e = primary_env(env, tmp_path)
+    rc, _, err = PAY402
+    WORLD.api.script = [(rc, b"partial", err)]
+    code, st, _, _ = run(capfd, tmp_path, e)
+    assert code == 6 and st["status"] == "outcome_unknown" and WORLD.generate_calls == 0, st
+
+
+def test_neon_payment_required_without_opt_in_stays_api_only(world, env, capfd, tmp_path):
+    e = primary_env(env, tmp_path)
+    WORLD.api.script = [PAY402]
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    _neon_refused(st, "failed")
+
+
+@pytest.mark.parametrize("model", ["gemini-neon", "gemini-4-neon"])
+def test_neon_app_opt_in_falls_back_to_the_app_as_gemini_neon(world, env, capfd, tmp_path, model):
+    WORLD.extra_models = [NEON]
+    e = primary_env(env, tmp_path, GEMINIPRO_NEON_APP="1")
+    WORLD.api.script = [PAY402]
+    code, st, _, _ = run(capfd, tmp_path, e, args=("t1", "neon", "--model", model))
+    assert code == 0 and st["status"] == "ok" and st["via"] == "app", st
+    assert st["model"] == "gemini-neon" and st["api_attempt"] == "failed", st
+    assert len(WORLD.api.calls) == 1 and WORLD.generate_calls == 1
+
+
+def test_neon_app_opt_in_legacy_mode_enters_the_app(world, env, capfd, tmp_path):
+    WORLD.extra_models = [NEON]
+    e = dict(api_env(env, tmp_path), GEMINIPRO_NEON_APP="1")
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    assert code == 0 and st["via"] == "app" and st["model"] == "gemini-neon", st
+    assert WORLD.api.calls == [] and WORLD.generate_calls == 1
+
+
+def test_neon_app_opt_in_when_the_app_lacks_neon_is_exit_4(world, env, capfd, tmp_path):
+    e = primary_env(env, tmp_path, GEMINIPRO_NEON_APP="1")  # WORLD offers Carbon + Fast only
+    WORLD.api.script = [PAY402]
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    assert code == 4 and st["status"] == "model_not_available" and WORLD.generate_calls == 0, st
+
+
+@pytest.mark.parametrize("raw", ["0", ""])
+def test_neon_app_off_values_keep_neon_api_only(world, env, capfd, tmp_path, raw):
+    e = primary_env(env, tmp_path, GEMINIPRO_NEON_APP=raw)
+    WORLD.api.script = [PAY402]
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    _neon_refused(st, "failed")
+
+
+def test_neon_app_invalid_value_is_a_usage_error(world, env, capfd, tmp_path):
+    e = primary_env(env, tmp_path, GEMINIPRO_NEON_APP="yes")
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    assert code == 64 and "GEMINIPRO_NEON_APP" in st["reason"] and _app_untouched(), st
+    assert WORLD.api.calls == []
+
+
+def test_candidate_extra_keeps_only_secure_string_cookies(world):
+    long_ = "O" * gp.SECRET_MIN
+    c = gp.Candidate("AAAA1111", "test", PSID, PSIDTS, True,
+                     {"__Secure-OSID": long_, "__Secure-1PSIDCC": "", "NID": long_, 5: long_,
+                      "__Secure-3PSID": None, "__Secure-ENID": "o" * (gp.SECRET_MIN - 1),
+                      "__Secure-1PSID": long_, "__Secure-1PSIDTS": long_})
+    assert c.extra == {"__Secure-OSID": long_}  # a value too short to scrub is never sent
+    assert gp.Candidate("AAAA1111", "test", PSID, PSIDTS, True).extra == {}
+
+
+
+def test_extra_cookies_reach_the_app_page_and_are_never_echoed(world, env, capfd, tmp_path):
+    osid = "OSIDSECRET" + uuid.uuid4().hex
+    WORLD.payload["out"] = harness_payload(contexts=[
+        {"ctx": "AAAA1111", "via": "browser_ui/Network.getCookies", "psid": PSID,
+         "psidts": PSIDTS, "extra": {"__Secure-OSID": osid}}])
+    e = api_env(env, tmp_path)  # app-first: the app page is fetched with the candidate's jar
+    code, st, out, err = run(capfd, tmp_path, e)
+    assert code == 0 and st["via"] == "app", st
+    inits = [ck for m, u, ck in WORLD.requests if u.startswith(Endpoint.INIT)]
+    assert inits and inits[0].get("__Secure-OSID") == osid and inits[0]["__Secure-1PSID"] == PSID
+    assert inits[0].get("__Secure-1PSIDTS") == PSIDTS  # the extras never clobber 1PSIDTS
+    assert osid not in out and osid not in err
+    assert osid not in open(e["GEMINIPRO_LOG"], encoding="utf-8").read()
+
+
+def test_extra_cookie_echoed_in_the_answer_is_scrubbed(world, env, capfd, tmp_path):
+    """remember_secret registers each extra: an answer that echoes one is redacted everywhere."""
+    osid = "OSIDECHO" + uuid.uuid4().hex
+    WORLD.payload["out"] = harness_payload(contexts=[
+        {"ctx": "AAAA1111", "via": "browser_ui/Network.getCookies", "psid": PSID,
+         "psidts": PSIDTS, "extra": {"__Secure-OSID": osid}}])
+    WORLD.answer = "echo " + osid
+    e = api_env(env, tmp_path)
+    code, st, out, err = run(capfd, tmp_path, e)
+    assert code == 0 and st["via"] == "app", st
+    assert osid not in out and osid not in err
+    assert osid not in open(st["report"], encoding="utf-8").read()
+    assert osid not in open(e["GEMINIPRO_LOG"], encoding="utf-8").read()
+
+
+@pytest.mark.parametrize("alias", ["neon", "Neon", "n30n1d"])
+def test_neon_app_alias_without_opt_in_never_enters_the_app(world, env, capfd, tmp_path, alias):
+    WORLD.extra_models = [NEON]
+    e = primary_env(env, tmp_path)
+    code, st, _, _ = run(capfd, tmp_path, e, args=("t1", "neon", "--model", alias))
+    assert code == 4 and st["status"] == "model_not_available", st
+    assert "alias" in st["reason"] and WORLD.generate_calls == 0, st
+
+
+@pytest.mark.parametrize("alias", ["neon", "n30n1d"])
+def test_neon_app_alias_with_opt_in_enters_the_app(world, env, capfd, tmp_path, alias):
+    WORLD.extra_models = [NEON]
+    e = primary_env(env, tmp_path, GEMINIPRO_NEON_APP="1")
+    code, st, _, _ = run(capfd, tmp_path, e, args=("t1", "neon", "--model", alias))
+    assert code == 0 and st["via"] == "app" and st["model"] == "gemini-neon", st
+
+
+def test_harness_pick_collects_extra_secure_cookies(capfd):
+    """_gp_pick inside HARNESS_SCRIPT: 1PSID/1PSIDTS only from .google.com; extras are the
+    other __Secure-* names on the three allowed domains, first one wins, empty values and
+    other names or domains dropped; a same-name clash goes to path "/" first, then the most
+    specific domain (gemini.google.com, .gemini.google.com, .google.com), whatever the order."""
+    jar = [{"name": "__Secure-1PSID", "value": "DEFPSID", "domain": ".google.com"},
+           {"name": "__Secure-1PSIDTS", "value": "DEFTS", "domain": ".google.com"},
+           {"name": "__Secure-1PSID", "value": "WRONG", "domain": "gemini.google.com"},
+           {"name": "__Secure-OSID", "value": "OSID2", "domain": ".google.com", "path": "/"},
+           {"name": "__Secure-OSID", "value": "OSID1", "domain": "gemini.google.com", "path": "/"},
+           {"name": "__Secure-1PSIDCC", "value": "CCPATH", "domain": "gemini.google.com",
+            "path": "/accounts"},
+           {"name": "__Secure-1PSIDCC", "value": "CC", "domain": ".google.com", "path": "/"},
+           {"name": "__Secure-3PSID", "value": "", "domain": ".google.com"},
+           {"name": "__Secure-ENID", "value": "EN", "domain": "accounts.google.com"},
+           {"name": "NID", "value": "N", "domain": ".google.com"}]
+
+    def cdp(method, **kw):
+        if method == "Target.getTargets":
+            return {"targetInfos": []}
+        if method == "Target.getBrowserContexts":
+            return {"browserContextIds": []}
+        if method == "Target.attachToBrowserTarget":
+            return {"sessionId": "bs"}
+        if method == "Storage.getCookies":
+            return {"cookies": jar}
+        if method == "Target.detachFromTarget":
+            return {}
+        raise AssertionError("unexpected CDP call %s" % method)
+
+    exec(gp.HARNESS_SCRIPT, {"cdp": cdp})
+    out = json.loads(capfd.readouterr()[0].strip().splitlines()[-1])
+    dj = out["default_jar"]
+    assert dj["psid"] == "DEFPSID" and dj["psidts"] == "DEFTS"
+    assert dj["extra"] == {"__Secure-OSID": "OSID1", "__Secure-1PSIDCC": "CC"}
+
+
+def test_default_jar_extra_cookies_reach_the_app_page_and_are_never_echoed(world, env, capfd,
+                                                                           tmp_path):
+    osid = "OSIDDEFAULT" + uuid.uuid4().hex
+    WORLD.payload["out"] = harness_payload(
+        contexts=[{"ctx": "BBBB2222", "via": "browser_ui/Network.getCookies", "psid": OTHER_PSID,
+                   "psidts": OTHER_PSIDTS}],
+        default=None, default_jar={"ctx": None, "via": "browser/Storage.getCookies", "psid": PSID,
+                                   "psidts": PSIDTS, "extra": {"__Secure-OSID": osid}},
+        bc_fields=("browserContextIds",))
+    e = api_env(env, tmp_path)
+    code, st, out, err = run(capfd, tmp_path, e)
+    assert code == 0 and st["via"] == "app" and st["context"].startswith("default"), st
+    inits = [ck for m, u, ck in WORLD.requests
+             if u.startswith(Endpoint.INIT) and ck.get("__Secure-1PSID") == PSID]
+    assert inits and inits[0].get("__Secure-OSID") == osid
+    assert osid not in out and osid not in err
+    assert osid not in open(e["GEMINIPRO_LOG"], encoding="utf-8").read()
+
+
+def test_neon_app_opt_in_with_an_api_answer_stays_via_api(world, env, capfd, tmp_path):
+    WORLD.extra_models = [NEON]
+    e = primary_env(env, tmp_path, GEMINIPRO_NEON_APP="1")
+    WORLD.api.script = [api_ok(model="gemini-4-neon")]
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    assert code == 0 and st["via"] == "api" and st["model"] == "gemini-4-neon", st
+    assert WORLD.generate_calls == 0 and _app_untouched()
+
+
+def test_neon_app_opt_in_without_a_key_enters_the_app(world, env, capfd, tmp_path):
+    WORLD.extra_models = [NEON]
+    e = primary_env(env, tmp_path, GEMINIPRO_NEON_APP="1")
+    e.pop("GEMINI_API_KEY", None)
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    assert code == 0 and st["via"] == "app" and st["model"] == "gemini-neon", st
+    assert st["api_attempt"] == "not_run" and WORLD.api.calls == [], st
+
+
+def test_neon_app_opt_in_at_the_day_ceiling_enters_the_app(world, env, capfd, tmp_path):
+    WORLD.extra_models = [NEON]
+    e = primary_env(env, tmp_path, GEMINIPRO_API_DAY_CEILING="2", GEMINIPRO_NEON_APP="1")
+    _reserve_today(e, 2)
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    assert code == 0 and st["via"] == "app" and st["model"] == "gemini-neon", st
+    assert st["api_attempt"] == "skipped" and WORLD.api.calls == [], st
+
+
+def test_neon_app_opt_in_legacy_app_failure_backs_up_to_hydrogen_without_thinking(
+        world, env, capfd, tmp_path):
+    WORLD.extra_models = [NEON]
+    e = dict(api_env(env, tmp_path), GEMINIPRO_NEON_APP="1")
+    _harness_down()
+    WORLD.api.script = [api_ok("API-ANSWER-391")]
+    code, st, _, _ = run(capfd, tmp_path, e, args=NEON_ARGS)
+    assert code == 0 and st["via"] == "api" and st["backup"] == "ok", st
+    assert st["model"] == "gemini-4-hydrogen" and st["primary_exit"] == 2, st
+    body = json.loads(WORLD.api.calls[0]["body_raw"])
+    assert body["model"] == "gemini-4-hydrogen" and "generation_config" not in body, body

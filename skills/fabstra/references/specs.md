@@ -130,7 +130,7 @@ The spec fixes, in this order:
   - UI surface in the task (page, screen, component, dashboard, landing
     section, form, empty/error state): get its "## Design (from design-pass)"
     block from one Agent call, `subagent_type: "model-router:designer"` (Opus
-    5.5 xhigh, read-only; client work, client-E included, passes the brief as
+    5.5 high, read-only; client work, client-E included, passes the brief as
     given with `Pass: CLIENT` (JC 2026-10-31: no airlock wash before the
     designer), else `Pass: INTERNAL`), and paste the
     block into the builder spec's Conventions; the review spec gets its Gates
@@ -275,8 +275,8 @@ gate seat rubric, lead-mode.md). Claude builder seats keep the contract above
 unchanged. Write the spec to `<scratch>/fabstra-task-N.md`, then run the Codex
 transport (launch with `--write --model gpt-6.2-sol --effort <effort>
 --prompt-file <scratch>/fabstra-task-N.md`, `--model gpt-6.2-astra` on an
-Astra row; always pass `--effort`, the row's effective effort from transport.md, an
-excluded-category build at xhigh over any lower effort word;
+Astra row; always pass `--effort`, the row's effective effort from transport.md, a
+build in the xhigh six at xhigh over any lower effort word;
 background wait, fetch). A hop (cooling, model-rejected) or a retry follows
 the hop rules (transport.md, "Model pins (GPT-6.2)"), re-assembling this spec
 with the clause of the parent that now runs (Codex parent clauses, below).
@@ -290,7 +290,7 @@ four swaps in the verbatim list above and adds four lines:
 - Swap the report line for (rules g, h), verbatim: "End the report with exactly one status: DONE / DONE_WITH_CONCERNS / NEEDS_CONTEXT / BLOCKED - plus changed paths, each implementation decision you made inside the spec, the verification commands you ran this session, and the tail of their output. 'It should work' does not count; only fresh command output counts. Write the report self-contained and anew for the orchestrator who reads it, with no shorthand carried over from your reasoning, tool calls or sub-agent messages."
 - Add the task-completion line (rule e), verbatim: "Do not end your turn on a suggested next step, a plan, or a question about a routine decision when an authorized next step exists: take it within this spec's scope and flag the assumptions you made. Stop only for a significant scope change, a concrete block, a decision the user must make, or an irreversible or destructive action; this spec stands in for the user, so report those as NEEDS_CONTEXT or BLOCKED."
 - A spec with a UI surface adds the UI line (rule j), verbatim: "Review the render at the size people will see it, and try the interactions it is meant to support."
-- Add the Codex parent clause of the model that actually runs as parent - Sol-parent for a Sol launch, Astra-parent for an Astra launch (plus the Sol-unavailable line while Sol is cooling or rejected), re-assembled on every hop or retry (Codex parent clauses, below); a task that fits one thread may omit it, its wrap-up line still carrying rule i.
+- Add the Codex parent clause of the model that actually runs as parent - Sol-parent for a Sol launch, Astra-parent for an Astra launch (plus the Sol-unavailable line while Sol is cooling or rejected; plus the Xhigh-six line on a build or fix in the xhigh six), re-assembled on every hop or retry (Codex parent clauses, below); a task that fits one thread may omit it, its wrap-up line still carrying rule i.
 - End the spec with the "What I will check:" line (rules a, b), filled in: `What I will check: <the acceptance cases by name, what counts as finished, and where the review will be exhaustive - the callers, invariants and bug classes it tests first>.`
 
 Any directory works (the companion falls back to the working
@@ -320,7 +320,7 @@ followed by Claude-only rules.
 
 **Codex parent clauses.** Codex's `multi_agent` feature gives the parent
 thread `spawn_agent`; three custom agents exist for it in `~/.codex/agents`:
-`sol` (GPT-6.2 Sol at xhigh on the main/router home, workspace-write, the
+`sol` (GPT-6.2 Sol at high on the main/router home, workspace-write, the
 hard-tier role; the native `.codex-pro` / `.codex-biz` agent files run
 GPT-6.2 Sol too since the 2026-11-22 re-probe), `terra`
 (GPT-6.1 Terra at high, the contract-tier role), and `luna` (GPT-6 Luna at
@@ -346,7 +346,7 @@ rule (rule i).
 
 **Astra-parent clause** (whenever Astra runs as parent, `gpt-6-astra`
 included; while Sol is cooling or rejected, add the Sol-unavailable line
-below):
+below; on a build or fix in the xhigh six, add the xhigh-six line below):
 "You are the parent thread. Spawn `sol` for a multi-file or design-level
 sub-task, `terra` for a self-contained sub-task with a written contract,
 and `spark` for mechanical steps (`luna` if `spark` is not defined in your
@@ -373,6 +373,11 @@ whenever Astra runs as parent while Sol is cooling or rejected - a Sol row
 that hopped to Astra, or an Astra row launched while Sol is out; it
 overrides the clause's `sol` spawn):
 "Sol is unavailable this run: do hard-tier sub-tasks yourself; spawn only `terra` / `spark` (`luna` if `spark` is not defined); never spawn `sol`."
+
+**Xhigh-six line** (paste it right after the Astra-parent clause whenever
+Astra runs as parent on a build or fix in the xhigh six, since the `sol` agent file
+runs at high, below that floor; it overrides the clause's `sol` spawn):
+"On a build in the xhigh six: do hard-tier sub-tasks yourself at your xhigh; never spawn `sol`."
 
 Reviewer roles never delegate: one fresh context is the review.
 
@@ -415,7 +420,7 @@ A re-review keeps its round facts even as a plain spec: beside
 `<prior_findings>` it still carries the `Build-start base:` line, that
 round's diff, and from round 3 the round-3 `<review_scope>` text.
 
-**Reviewer C (the fresh-Fable seat: `fable-review.py`, else the credits pool, else the Agent seat `model-router:reviewer` on Opus 5.5 - transport.md, "Reviewer C on credits (fable-review.py)"; effort high; effort xhigh on a build in an excluded category):**
+**Reviewer C: fable-review.py on plan credits, then the credits pool, then `model-router:reviewer` (Opus 5.5 fallback) (transport.md, "Reviewer C on credits (fable-review.py)"; effort high; effort xhigh on a build in the xhigh six):**
 drop the `<turn_budget>` block from the spec it receives. The 30-call
 ceiling is the proxy `claude -p` seats' `--max-turns 30` (transport.md); the
 Agent seat has no cap and carries about 2.5x the scope (fanout.md, seat

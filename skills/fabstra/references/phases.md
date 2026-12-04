@@ -49,8 +49,8 @@ it, and run the Lane D seats in lane-d.md instead of this crew. Lane C
 
 **Pairing rule:** Claude built -> the gate seat reviews
 (Reviewer A: the gate seat - Sol by default, Astra on an Astra row; gate
-seat rubric, SKILL.md); an xhigh row (an excluded category, multi-file
-architecture, re-review after a P1) adds a fresh Fable (Reviewer C) in
+seat rubric, SKILL.md); an xhigh row (the xhigh six, a re-review after a
+P1, "break it"; SKILL.md, Effort) adds a fresh Fable (Reviewer C) in
 parallel with the full scope, and the lead rules on both ledgers. Codex
 side (Sol or Astra + Terra/Luna) built -> fresh Fable
 reviews (Reviewer C), because the gate seat reviewing a build it orchestrated is the
@@ -103,7 +103,7 @@ like any other.
   pin reaches only the Claude Sonnet seat: it is not an Astra or Sol effort
   pin (the Codex transport rejects `max`), so their effort follows the
   effort rubric unless an effort word pins it separately (never below the
-  excluded-category xhigh floor). Log the pin in RUN.md.
+  xhigh-six floor). Log the pin in RUN.md.
 - **Codex side (routed)** - in a T3 session the task owners follow t3-code.md (seat map and "Antigravity in T3") first. The default owner for a self-contained,
   well-specified hard- or contract-tier task (a written contract, no
   Claude-only MCP tool or skill, no CLAUDE.md-context dependence) in a folder
@@ -111,7 +111,7 @@ like any other.
   rest, and for every task in a folder that has not passed. Same spec
   contract as a Claude builder; the gate seat is the parent thread - Sol (the
   default) does the hard-tier work itself and spawns `terra` / `spark`
-  (Sol-parent clause); Astra, on Astra rows, spawns `sol` / `terra` / `spark`
+  (Sol-parent clause); Astra, on Astra rows, spawns `sol` / `terra` / `spark` (no `sol` while Sol is cooling or rejected, or on a build in the xhigh six: specs.md)
   by the same three tiers (Astra-parent clause; both: specs.md "Codex parent
   clauses"); `luna` replaces `spark` only when the parent runs through
   the proxy. The pasted clause follows the model that actually runs as
@@ -119,7 +119,7 @@ like any other.
 - **Design and UI/UX** - any task with a user-facing surface (page, screen,
   component, dashboard, landing section, form, empty/error state) gets its
   `## Design (from design-pass)` block from one Agent call,
-  `subagent_type: "model-router:designer"` (Claude Opus 5.5 at xhigh,
+  `subagent_type: "model-router:designer"` (Claude Opus 5.5 at high,
   read-only; it pins its own model and effort), before its hard- or
   contract-tier blueprint is written. Client work, client-E included (JC 2026-10-31: no
   airlock wash before the designer), passes the brief as given with
@@ -129,7 +129,7 @@ like any other.
   report only what will not work, never taste. Lane D sessions
   cannot use the Agent tool for Claude seats: reach the designer by the
   stripped-env headless command in lane-d.md (no `--bare`) with `--model claude-opus-5-5
-  --effort xhigh`, never through the proxy.
+  --effort high`, never through the proxy.
 - **Browser or desktop surface** - browser QA, dashboard testing, form
   filling, anything the user says "use computer use" about: Codex side on
   the Pro home, per surfaces.md. Not a Claude
@@ -167,8 +167,8 @@ rubric is tuned from those numbers.
 
 | Effort | Sol or Astra gate of a plan for... / review of a build of... | Codex-side build of... |
 |---|---|---|
-| **xhigh** | an excluded category (SKILL.md, Excluded categories); multi-file architecture; a re-review after a P1 fix; the user asks to "break it" | hard-tier tasks (a Sol parent at xhigh does them itself; an Astra parent on an Astra row spawns `sol` at xhigh) |
-| **high** (default) | standard features with tests, integration surfaces, refactors with a clear before/after, most fix-round re-reviews | contract-tier tasks (`terra` runs at high) |
+| **xhigh** | the xhigh six (SKILL.md, Excluded categories); a re-review after a P1 fix; the user asks to "break it" | hard-tier tasks in the xhigh six (the parent's launch at xhigh: a Sol parent does them itself; on a build in the xhigh six the Astra parent never spawns `sol` and does hard-tier sub-tasks itself at xhigh: specs.md, "Xhigh-six line") |
+| **high** (default) | standard features with tests, integration surfaces, refactors with a clear before/after, multi-file architecture, an Astra row with no xhigh trigger, a client-facing release with none of the xhigh six, most fix-round re-reviews | hard-tier tasks (a Sol parent does them itself; an Astra parent on an Astra row spawns `sol` at high); contract-tier tasks (`terra` runs at high) |
 | **medium** | docs, config, copy, renames, generated boilerplate, a single-file point fix you can verify yourself | mechanical-tier tasks (prefer `spark` when the parent runs natively on Pro - free against the general window - else `luna`, medium) |
 
 Rules:
@@ -178,12 +178,12 @@ Rules:
   (design review, Codex-side build launch, review, a fallback hop - hop rules:
   transport.md, Model pins) to that
   effort; the rubric only decides when no effort was named. The user-run floor (high, below) outranks a lower pin. The
-  excluded-category floor outranks the pin: on an excluded-category build
+  excluded-category floor outranks the pin: on a build in the xhigh six
   every Sol and Astra call runs at xhigh even when a lower effort word was
   named (the Codex write probe excepted: it stays low, transport.md, "Codex write probe"), and the plan JC sees says so in one line (same rule as "Pins" in
   "Claude seat efforts"). The pin does not
   reach into Codex children: agents the parent (Sol or Astra) spawns run at their agent-file
-  efforts (`sol` xhigh, `terra` high, `luna` medium), which is by design -
+  efforts (`sol` high, `terra` high, `luna` medium), which is by design -
   say so in the logbook rather than treating it as a violation. A "sonnet
   max" phrase is not an effort word: it pins only the Claude Sonnet seat
   (routing rubric, Sonnet max pin).
@@ -213,15 +213,15 @@ passes no `model` field and always passes `effort` by tier.
 | mechanical | `model-router:builder` | low | the spec is exact text or a known pattern and names the check that proves it |
 | contract | `model-router:builder` | medium | Opus 5.5's own default; a written contract leaves little to discover |
 | hard | `model-router:builder` | high | verification and edge cases decide the result |
-| hard in an excluded category; any task after its second miss at high | `model-router:builder` | xhigh | there a missed edge case costs more than the tokens |
+| hard in the xhigh six (SKILL.md); any task after its second miss at high | `model-router:builder` | xhigh | there a missed edge case costs more than the tokens |
 | Reviewer C | `scripts/fable-review.py` (Fable 5.2, fresh context, plan credits); fallback `model-router:reviewer` (Opus 5.5) | high | the starting level for Fable 5.2 and the review floor |
-| Reviewer C, on a build in an excluded category | `scripts/fable-review.py` (Fable 5.2, fresh context, plan credits); fallback `model-router:reviewer` (Opus 5.5) | xhigh | JC's decision, 2026-11-10: there a missed defect costs more than the tokens |
-| Design block | `model-router:designer` | xhigh | carried over, not yet measured |
+| Reviewer C, on a build in the xhigh six | `scripts/fable-review.py` (Fable 5.2, fresh context, plan credits); fallback `model-router:reviewer` (Opus 5.5) | xhigh | JC's decision, 2026-11-10: there a missed defect costs more than the tokens |
+| Design block | `model-router:designer` | high | JC's decision, 2026-11-27: high is the design point (effort-trial.md) |
 
 - **Credits first.** From a plain terminal or a scheduled task with a usable pool, every builder tier above runs first on `pool/claude-opus-5-5` (a client's work: `client-<slug>/claude-opus-5-5`) at the same effort - a pinned seat keeps its pin ("Pins" below), with this Agent seat as the fallback; a VS Code or desktop launch takes the Agent seat (transport.md, "Claude on credits seat (pool)"). In T3 Code, a builder overflows to another of JC's own Claude logins when this one is near its limit - t3-code.md, "Claude login overflow".
 - **Builder caps.** `model-router:builder` auto-compacts at 400,000 tokens (`autoCompactWindow: 400000`) and stops at 400 turns (`maxTurns: 400`); a capped stop follows Phase 2's hand-off rule. The credits-pool seat is unaffected: it is a headless session already pinned to a 200k window.
-- **Excluded-category floor.** A task in an excluded category (SKILL.md) builds on `model-router:builder` at effort xhigh when it is hard tier and at effort high when it is contract or mechanical tier.
-- **Reviewer C seat.** Reviewer C is `model-router:reviewer`. When the reviewed build is in an excluded category (SKILL.md) it runs at `effort: "xhigh"`, wherever Reviewer C runs: the review of Codex-built work, the parallel second review, the fallback rows of transport.md, Lane B, and the Lane D headless command (`--effort xhigh`). A review that covers several tasks takes effort xhigh when any of them is in an excluded category. Transport: `scripts/fable-review.py` on plan credits first, at the same effort, for every fresh-Fable seat, the design gate included (`--plan-file`), and this Agent seat as the fallback (transport.md, "Reviewer C on credits (fable-review.py)", attempt order).
+- **Excluded-category floor.** A task in the xhigh six (SKILL.md) builds on `model-router:builder` at effort xhigh when it is hard tier and at effort high when it is contract or mechanical tier. A client-facing release with none of the six builds at effort high at every tier.
+- **Reviewer C seat.** Reviewer C: fable-review.py on plan credits, then the credits pool, then `model-router:reviewer` (Opus 5.5 fallback). When the reviewed build is in the xhigh six (SKILL.md) it runs at `effort: "xhigh"`, wherever Reviewer C runs: the review of Codex-built work, the parallel second review, the fallback rows of transport.md, Lane B, and the Lane D headless command (`--effort xhigh`). A review that covers several tasks takes effort xhigh when any of them is in the xhigh six. Transport: `scripts/fable-review.py` on plan credits first, at the same effort, for every fresh-Fable seat, the design gate included (`--plan-file`), and this Agent seat as the fallback (transport.md, "Reviewer C on credits (fable-review.py)", attempt order).
 - **Miss ladder.** A miss is a task that fails its check, or that comes back from a review round with an accepted finding; one round is one miss for that task, however many findings it holds. First miss: the work goes back with the evidence - a failed build to the seat that built it, a review fix to the seat the Phase 4 fix table picks from what the fix looks like. Second miss on the same task: the next attempt goes one step up from the seat and effort that last worked on it - on `model-router:builder` an effort ladder low -> medium -> high -> xhigh; Codex children `spark` / `luna` -> `terra` -> `sol` -> `model-router:builder` at xhigh. A second miss at `model-router:builder` at xhigh, or an open-finding count that did not go down after a round, means the approach is wrong: re-diagnose and re-spec first (Phase 4), because more effort fixes a missed edge case, not a wrong approach; the corrected spec then goes one step up, or starts again at its tier's effort when there is no step above. A pinned seat keeps its first miss too; its second miss releases the pin for that task - a pinned Sonnet or Haiku seat hands it to `model-router:builder` at effort high, a pinned Opus seat hands it one effort up - and the release is logged and named in the report. No step of this ladder dispatches a fix for a finding at Phase 4's finding ceiling (two failed fix attempts): it goes to JC first.
 - **Pins.** "sonnet max" sends the run's contract-tier tasks to `model-router:sonnet-max` (routing rubric). A Claude model the user names for builds ("use sonnet", "haiku for the mechanical work") sends that tier's tasks to `general-purpose` with `model: "sonnet"` / `"haiku"` for that run. A seat or effort the user names ("opus xhigh", "builder at medium") pins that effort on `model-router:builder` for the tasks the user names. Log every pin in RUN.md. A pin holds on the credits pool too (transport.md, "Claude on credits seat (pool)", pins). The excluded-category floor outranks a pin that sits below it: that task takes the floor effort, and the plan JC sees says so in one line, so JC can restate the pin for that task by name.
 - **Any other Claude seat** (a research or audit seat in fanout.md that is none of the agents above): `general-purpose`, `model: "opus"`, `effort: "medium"`; `effort: "high"` when its findings decide the plan of an excluded-category build.
@@ -229,7 +229,7 @@ passes no `model` field and always passes `effort` by tier.
 - Evidence and dates: effort-trial.md.
 - **Retired seat names (historical - never call)**, for reading old logbooks: `builder-low` = `model-router:builder` at low; `builder-medium` = builder at medium; `builder-high` = builder at high; the old `builder` with no effort = builder at xhigh; `reviewer-xhigh` = `model-router:reviewer` at xhigh; the old `reviewer` with no effort = reviewer at high.
 
-## Orchestrator rules (non-negotiable)
+## Orchestrator rules
 
 1. **You never write code** (Orchestrate mode; Lead mode: lead-mode.md).
    Builders build, reviewers review, you write specs, verdicts, and the final
@@ -347,7 +347,7 @@ task line (`attempt=2`), never one that already has `done=`. On resume:
   Phase 2. It is never relaunched.
 
 On invocation, run the checker:
-`python ${CLAUDE_PLUGIN_ROOT}/skills/fabstra/scripts/logbooks.py "<project dir>"`.
+`python <plugin root>/skills/fabstra/scripts/logbooks.py "<project dir>"`.
 It reads Claude Code's open-session registry (`~/.claude/sessions/`) and
 prints one state per logbook (`.fabstra/RUN.md` and `RUN-<slug>.md`;
 timestamp-named archives are skipped), then `this-session: <id> pid=<pid>`:
@@ -368,6 +368,8 @@ timestamp-named archives are skipped), then `this-session: <id> pid=<pid>`:
   untouched): nothing to ask.
 Checker unavailable: a logbook not marked parked or done and written within
 60 minutes counts as maybe-live.
+
+Advisor status: before each Claude seat, run `python $MODEL_ROUTER_HOME/scripts/advisor-state.py status --project <the seat's project dir>` (advisor.md, "The switch"). If it prints effective=off with no `*_advisorModel=invalid` line and the run's logbook line is `advisor=off`, launch the seat without reading advisor.md. Anything else: read advisor.md before that seat.
 
 Starting fresh over an existing logbook (finished or abandoned, never live or maybe-live)
 first renames it to
@@ -413,7 +415,7 @@ keeps every run's record; the orchestrator never deletes a logbook.
   1. Expert move: what a field-leading professional would do here that the
      brief does not ask for.
   2. Raw material: the rawest source they would start from (exports, logs,
-     transcripts, the live API) in place of a summary of it.
+     transcripts, the live API) in place of a summary of it. Before building on it, check what the source was built to record - how it samples, filters, times out or caps values - and where using it outside that contract would make artefacts or blind spots.
   3. Methods: the specific methods and tools they would run (a query, a
      statistical test, a script, a simulation) - their tools, not their
      vocabulary.
@@ -443,15 +445,15 @@ keeps every run's record; the orchestrator never deletes a logbook.
   verdict from the `Automation Governance Architect` agent (one Agent call,
   model opus) before its plan is final; the verdict and the rules it names go
   into the specs. This holds even when the depth pass is skipped.
-- No `codex-write=` line in `.fabstra/RUN*.md` for this folder and the home its builds launch on (the router since 2026-11-22; a native home only by a hop: a router pass does not cover a native home, transport.md hop rule 7) -> run the Codex write probe (transport.md) now, before tagging owners; write its line into RUN.md when the logbook is created.
+- No `codex-write=` line in `.fabstra/RUN*.md` for this folder and the home its builds launch on (the pinned Business home while the fast pin holds, quota.md; otherwise the router) -> run the Codex write probe (transport.md) now, before tagging owners; write its line into RUN.md when the logbook is created.
 - Write a short plan: numbered tasks, each sized so one subagent can finish
   it without asking questions, each tagged with its tier from the rubric,
-  each with acceptance criteria - the reviewers will grade against these.
+  each with acceptance criteria - the reviewers will grade against these -
+  and a `Left out:` line naming what the plan deliberately does not do because it does not serve the outcome.
 - Group a real build's tasks into waves of 3-4 parallel builders, with any
   contract task alone in wave 0 (fanout.md, "Build waves").
 - **JC's readings (2026-10-24), applied before the class and the gate seat:**
   - Excluded categories read strictly: auth includes signup and login input validation; money includes read-only views that compute or show money totals; a client-facing release includes any edit to a client's document, email, or live workflow, however small ("quick" does not lower it).
-  - Scoping or planning a client automation, even with no code yet, is a real build with the Astra gate - never a research run. (superseded 2026-11-18)
   - JC 2026-11-18: scoping or planning a client automation, even with no code yet, is still a real build, never a research run; its gate follows the gate seat rubric (Sol by default; Astra on an Astra row).
   - Lane B (Astra solo) only when the request is to BUILD something new and names Astra for it ("build ... use astra", "astra build it"). "go all astra fast", "using astra" or "astra" on fixes, a numbered list of changes, or other work on existing code keeps Lane A with Astra pinned as the gate seat.
 - Decide now which of three build classes this run is: a **real build**
@@ -485,7 +487,7 @@ keeps every run's record; the orchestrator never deletes a logbook.
   gate as for a real build, then
   exactly one review - Claude-built -> Sol at `--effort high` through the
   Sol review command (transport.md, same transport as the Sol row, only the
-  effort differs); Codex-built -> a fresh Fable (`model-router:reviewer`, effort high; xhigh on an excluded-category build; credits first: transport.md, "Reviewer C on credits (fable-review.py)"),
+  effort differs); Codex-built -> Reviewer C: fable-review.py on plan credits, then the credits pool, then `model-router:reviewer` (Opus 5.5 fallback) (effort high; xhigh on a build in the xhigh six; credits first: transport.md, "Reviewer C on credits (fable-review.py)"),
   per the pairing rule. No parallel second reviewer. Phase 4 rules apply
   unchanged. A P1 in the review, or the change growing past any criterion
   mid-run, makes it a real build from that point: log the reclassification
@@ -496,7 +498,7 @@ keeps every run's record; the orchestrator never deletes a logbook.
   task; no placeholder language ("TBD", "handle errors appropriately" - that
   is a decision you have not made yet); file paths and interface names
   consistent across tasks; parallel tasks genuinely disjoint; every wave
-  below 3 wide has its reason written. Paper is the
+  below 3 wide has its reason written; the plan has its `Left out:` line. Paper is the
   cheapest place to fix a plan.
 - Show the plan in one screen or less. Get a go signal, then create the
   logbook, then read what the specs depend on (rule 3) and write every
@@ -522,7 +524,7 @@ the hand-off (the launch prompt already carries the goal).
 
 ## Phase 2 - status handling, task sizing, smoke gate
 
-Read the status with `jev report --file <report>` (exit 0 DONE, 1 DONE_WITH_CONCERNS, 2 NEEDS_CONTEXT, 3 BLOCKED, 4 UNCLEAR, 5 skipped for privacy - read an UNCLEAR report yourself). The line also carries `weakened_test` and `verification`: a DONE report with weakened_test=yes or verification below `partial` is verified with slices before it is accepted, and the reason is logged. Status responses: DONE -> verify with slices. DONE_WITH_CONCERNS -> verify,
+Read the status with `jev report --file <report>` (exit 0 DONE, 1 DONE_WITH_CONCERNS, 2 NEEDS_CONTEXT, 3 BLOCKED, 4 UNCLEAR, 5 skipped for privacy, 10 API error - retry once, then read the report yourself; read an UNCLEAR report yourself). The line also carries `weakened_test` and `verification`: a DONE report with weakened_test=yes or verification below `partial` is verified with slices before it is accepted, and the reason is logged. Status responses: DONE -> verify with slices. DONE_WITH_CONCERNS -> verify,
 judge the concern, log it if unresolved. NEEDS_CONTEXT -> answer the
 question in a REVISED spec - never resend the same spec unchanged. BLOCKED
 -> re-diagnose yourself before re-routing, and spot-check the claim first
@@ -673,7 +675,7 @@ red type check.
   |---|---|---|
   | Mechanical: rename, config, doc, one obvious line | `model-router:builder` at effort low, in any number of files | the parent delegating to `spark` (native on Pro) or `luna` (proxy) |
   | Contained, with a written contract: one function, one test, one component | `model-router:builder` at effort medium (`model-router:sonnet-max` under a Sonnet max pin, routing rubric) | the parent delegating to `terra` |
-  | Multi-file, design-level, or the reviewer disagreed with the approach | `model-router:builder` at effort high | Sol itself at the pinned effort (else xhigh; an excluded category: xhigh over any pin); an Astra parent on an Astra row delegates to `sol` (agent-file xhigh) or does it itself at the pinned effort (else xhigh; excluded: xhigh over any pin) |
+  | Multi-file, design-level, or the reviewer disagreed with the approach | `model-router:builder` at effort high | Sol itself at the pinned effort (else high; the xhigh six: xhigh over any pin); an Astra parent on an Astra row delegates to `sol` (agent-file high) or does it itself at the pinned effort (else high; the xhigh six: xhigh over any pin) (the xhigh six: never `sol`; the parent does it itself at xhigh, specs.md "Xhigh-six line") |
 
   A Codex-column fix packet (`<scratch>/fabstra-fix-<name>.md`) is assembled
   per specs.md "Codex-side tasks" - the GPT-6.2 swaps and additions and the
@@ -754,13 +756,11 @@ red type check.
   review of a new post-fix state is the next round. Review rounds and fix
   attempts count separately: a finding still open after two or more
   failed fix attempts goes to JC before any further attempt (finding
-  ceiling, above), in any round. Lane B adds a stricter build-wide ceiling
-  (two fix rounds per build: a finding first raised after them is ESCALATED
-  with no fix attempt; lane-b.md part 5 owns it). Rounds 1-3 of an excluded build keep the roster above.
+  ceiling, above), in any round. Rounds 1-3 of an excluded build keep the roster above.
   **Excluded rounds 4-5** run only when the fix round before resolved a P1
   (you checked the claimed P1 fix against its failing check), and then by
   exactly one seat on the whole round diff (`scope=diff`, the round-3 scope
-  rules): Reviewer C (fresh Fable, xhigh) when any fix in the diff since
+  rules): Reviewer C (fresh Fable; xhigh on the xhigh six, else high) when any fix in the diff since
   the last reviewed snapshot came from the Codex column, lead-verified-only
   fixes included, else the gate seat logged for the build at xhigh
   (Astra when the build's row is Astra or the P1 is a Sol miss). No
@@ -860,7 +860,7 @@ red type check.
   rebuild the candidate without it (a UI branch often contains its back-end
   branch).
 - **Batch gate.** When 3 or more reviewed PRs in one repo are waiting on a
-  merge go, read `${CLAUDE_PLUGIN_ROOT}/skills/fabstra/references/batch-gate.md`
+  merge go, read `<plugin root>/skills/fabstra/references/batch-gate.md`
   before asking: one merge train, one scoped gate, a verdict per PR, one ask.
 - **Misses become rules.** For each accepted P1 or P2 whose bug class a
   reviewer can spot from a diff alone, the report file proposes one

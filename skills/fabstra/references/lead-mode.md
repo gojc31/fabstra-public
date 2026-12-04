@@ -8,7 +8,11 @@ What the Orchestrate threshold counts: Independent tasks edit disjoint files and
 
 You are the lead: you draft the plan, send it through the plan gate, build what the authoritative plan says (yourself or by tier), run the smoke gate, arbitrate every finding, talk to the user, and write the report. The gate seat and every reviewer advise; the user is the only party above you. The logbook is `.fabstra/RUN.md` with the fields and rename rule in phases.md, "The run logbook"; usage-log rows use `flow` = `fabstra`.
 
-Paths: plugin-root variables are not substituted on an Opus / Sonnet / Haiku session; every file named here lives in `$MODEL_ROUTER_HOME/skills/fabstra/references\`. Read one when you reach the gate or lane it covers.
+Paths: reference files are not substituted, so script paths in them read `<plugin root>/...`; SKILL.md's References line gives the root. Every file named here lives in `<plugin root>/skills/fabstra/references/`. Read one when you reach the gate or lane it covers.
+
+Opus 5.5 starts here and moves to phases.md + specs.md (Orchestrate mode) once Gate 2 counts 2+ independent tasks or an excluded category.
+
+Advisor status: before each Claude seat, run `python $MODEL_ROUTER_HOME/scripts/advisor-state.py status --project <the seat's project dir>` (advisor.md, "The switch"). If it prints effective=off with no `*_advisorModel=invalid` line and the run's logbook line is `advisor=off`, launch the seat without reading advisor.md. Anything else: read advisor.md before that seat.
 
 ## Who does what
 
@@ -18,11 +22,11 @@ Paths: plugin-root variables are not substituted on an Opus / Sonnet / Haiku ses
 | LEAD | you (Opus 5.5 / Sonnet 5.5 / Haiku 5.5) | the plan, BUILDER tasks, the Codex launches, the smoke gate, every verdict, the user, the report |
 | GATE SEAT | GPT-6.2 Sol (Astra on an Astra row) | the plan gate; parents the Codex side (`terra` / `luna` / `spark`; an Astra row adds `sol`); reviews BUILDER-side work; advises, never decides |
 | BUILDERS | Claude Opus 5.5, effort by tier | credits first (transport.md), else Agent tool: `model-router:builder` with `effort` passed on every call - low (mechanical tier), medium (contract tier), high (hard tier); phases.md "Claude seat efforts" (floor, miss ladder, pins) decides every other case |
-| INDEPENDENT REVIEWER | fresh Fable 5.2, high (excluded: xhigh): credits first, `model-router:reviewer` fallback (transport.md "Reviewer C on credits") | reviews what the gate seat's own thread built or fixed; fallbacks per transport.md |
+| INDEPENDENT REVIEWER | fresh Fable 5.2, high (the xhigh six: xhigh): credits first, `model-router:reviewer` fallback (transport.md "Reviewer C on credits") | reviews what the gate seat's own thread built or fixed; fallbacks per transport.md |
 
 Codex builders, homes and depth limits: transport.md, "The crew in full".
 Astra held the gates from 2026-09-05 (Sol row from 2026-09-27; evidence:
-`$MODEL_ROUTER_HOME/bench/results/results.csv`). JC 2026-11-18: Sol default; Astra hard-reasoning seat, Sol's backup.
+`<plugin root>/bench/results/results.csv`). JC 2026-11-18: Sol default; Astra hard-reasoning seat, Sol's backup.
 
 ## Seat rubric - who holds the gates on this build
 
@@ -30,14 +34,14 @@ Astra held the gates from 2026-09-05 (Sol row from 2026-09-27; evidence:
 |---|---|---|---|
 | The user named Astra as the builder ("astra solo", "astra build it") or gave a count ("astra x3" = fan-out) | **Lane B** (lane-b.md; delta: lead-mode-deltas.md) | no - Astra's design file is the plan | lane-b.md part 4 |
 | Design and UI/UX: a new or changed user-facing surface, visual direction | **Opus 5.5** owns the design (see Build); the code plan takes its row below | yes, for the code plan: the gate takes the Design block as given and objects only to what will not work | the seat that gated the code plan |
-| An architecture or data-model decision (a schema change - a new or altered column or table - counts); a plan whose check you cannot state; "break it"; a re-review after a Sol miss on a P1 (phases.md, Phase 4) | **Astra** | yes | Astra; on an xhigh row plus a fresh Fable in parallel |
-| An excluded category (SKILL.md), no Astra trigger | **Sol xhigh** | yes | Sol xhigh plus a fresh Fable in parallel |
+| An architecture or data-model decision (a schema change - a new or altered column or table - counts); a plan whose check you cannot state; "break it"; a re-review after a Sol miss on a P1 (phases.md, Phase 4) | **Astra** (high; xhigh on an xhigh row) | yes | Astra; on an xhigh row plus a fresh Fable in parallel |
+| An excluded category (SKILL.md), no Astra trigger | **Sol** (xhigh on the xhigh six; a client-facing release alone: high) | yes | Sol; on an xhigh row plus a fresh Fable in parallel |
 | Standard feature with tests (multi-file included), integration surface, refactor with a clear before/after, contained bug fix in known code that fails any contained-change criterion, 3+ steps of a known shape | **Sol** (`--model gpt-6.2-sol`, rubric effort: high; xhigh re-review after a P1) | yes | Sol; on an xhigh row plus a fresh Fable in parallel |
 | Contained change: all of - at most 3 files; an existing repo pattern cited file:line; an existing test or named check proves it; no excluded category; no architecture or data-model decision; no user-facing surface. Doubt -> real build. You build it, smoke gate, one review (phases.md, Phase 1) | **Sol high** | no | Sol high (Codex-built: fresh Fable) |
 | Small change: trivial single-file, low-stakes - the user called it so, or nothing a user or client runs depends on it | none - you make the change | no | no - say so in the report |
 | A budget-crew ask (budget, cheap crew) | the row the work fits; the report says the budget crew is retired (retired 2026-11-15; archive/2026-11-15-lane-c/) | per that row | per that row |
 
-Taste findings against Design block: reject with one line. The lead picks the row from the brief; an Astra trigger beats every Sol row (the excluded one still floors the seat at xhigh); mixed or unsure, no trigger: Sol at the higher effort; naming a seat pins it ("astra", "sol"); hop rules: transport.md, Model pins. A P1 Sol found is no Sol miss. Never move down mid-task; after an empty review on doubt move up in effort (Astra only on a trigger). Astra's effort follows rubric (SKILL.md, phases.md); Sol: high, xhigh on an xhigh row, unless pinned ("sol high"/"quick review" = high; excluded: xhigh over any pin). Shared Astra/Sol pools, fast pin: quota.md. Gemini seats (Hydrogen checks, Reviewer G, report check): lead-mode-deltas.md, "Lead mode delta - Gemini seats".
+Taste findings against Design block: reject with one line. The lead picks the row from the brief; an Astra trigger beats every Sol row (the excluded one still floors the seat: xhigh on the xhigh six, else high); mixed or unsure, no trigger: Sol at the higher effort; naming a seat pins it ("astra", "sol"); hop rules: transport.md, Model pins. A P1 Sol found is no Sol miss. Never move down mid-task; after an empty review on doubt move up in effort (Astra only on a trigger). Astra and Sol: high, xhigh on an xhigh row (SKILL.md, Effort; phases.md), unless pinned ("sol high"/"quick review" = high; the xhigh six: xhigh over any pin). Shared Astra/Sol pools, fast pin: quota.md. Gemini seats (Hydrogen checks, Reviewer G, report check): lead-mode-deltas.md, "Lead mode delta - Gemini seats".
 
 ## The five gates
 
@@ -59,7 +63,7 @@ When a task stalls or a result surprises you, name the gate you are at and re-ru
 ### Gate 2 - Evidence before reasoning
 
 - On Opus 5.5 the mode is settled when the draft plan exists: 2+ independent tasks (defined at the top of this file) or an excluded category -> switch to Orchestrate mode now (phases.md, from Phase 1, with this draft as the plan); fewer -> stay here. Log `mode=` in RUN.md; never switch after a builder has launched.
-- Real build: write the draft plan to `<scratch>/fabstra-plan-<name>.md` before the plan gate - numbered tasks per specs.md "Builder spec contract", each with a proposed owner (BUILDER = you and your subagents; CODEX = the gate seat's thread) and a DEPENDS ON line naming any task whose output it consumes at run time, or "none". Group the tasks into waves of 3-4 parallel builders (fanout.md, "Build waves"). No `codex-write=` line in `.fabstra/RUN*.md` for this folder and the home its builds launch on (transport.md hop rule 7) -> run the Codex write probe (transport.md) before tagging owners; its line goes into RUN.md. Owner default: CODEX for a self-contained, well-specified task (a written contract, no Claude-only MCP tool or skill, no CLAUDE.md-context dependence) in a folder that has passed the probe; BUILDER for the rest. Lane B replaces the draft plan with the brief.
+- Real build: write the draft plan to `<scratch>/fabstra-plan-<name>.md` before the plan gate - numbered tasks per specs.md "Builder spec contract", each with a proposed owner (BUILDER = you and your subagents; CODEX = the gate seat's thread) and a DEPENDS ON line naming any task whose output it consumes at run time, or "none"; plus a `Left out:` line naming what the plan deliberately does not do because it does not serve the outcome. Group the tasks into waves of 3-4 parallel builders (fanout.md, "Build waves"). No `codex-write=` line in `.fabstra/RUN*.md` for this folder and the home its builds launch on (transport.md hop rule 7) -> run the Codex write probe (transport.md) before tagging owners; its line goes into RUN.md. Owner default: CODEX for a self-contained, well-specified task (a written contract, no Claude-only MCP tool or skill, no CLAUDE.md-context dependence) in a folder that has passed the probe; BUILDER for the rest. Lane B replaces the draft plan with the brief.
 - Smell: you are building and have not opened the real data, file, or API response it depends on.
 
 ### The plan gate - the gate seat tries to break the plan
@@ -74,16 +78,18 @@ Send the draft plan and the repository to the gate seat, read-only. While it run
 
 ### Gate 3 - Reason adversarially
 
+Try to break your own plan: name the input or state that makes it fail, and check it.
+
 ### Build - executing the authoritative plan
 
 - **BUILDER tasks** are yours. Build them yourself, or delegate by tier on the seat phases.md, "Claude seat efforts", picks (credits first, floor, miss ladder, pins; efforts by tier: the BUILDERS row above; a "sonnet max" pin: `model-router:sonnet-max`); log `seat=model-router:builder effort=<x>`. Every delegation carries a spec per specs.md "Builder spec contract".
-- **Design block:** a UI surface gets its `## Design (from design-pass)` block first - on an Opus 5.5 session you run the `design-pass` skill; a Sonnet or Haiku session makes one `model-router:designer` call stating `Pass: INTERNAL`, or `Pass: CLIENT` with the brief as given, client-E included (JC 2026-10-31; no marker: designer.md infers it). It goes into the builder spec; its Gates and Verify sub-blocks go into the review spec.
-- **CODEX tasks** go out as one job for the gate seat's thread: `<scratch>/fabstra-codex-<name>.md` holds those tasks verbatim, per specs.md "Codex-side tasks", the stack rules, and the clause of the model that runs as parent (specs.md "Codex parent clauses"; hop rules: transport.md, Model pins); launch with `--write` (transport.md, plus its delta in lead-mode-deltas.md).
-- **Schedule by READINESS, not by owner:** a task is ready when its whole DEPENDS ON chain has landed and none of it is blocked on the user. The first message launches every ready CODEX task as one job beside your first ready BUILDER work; the rest go out as their chains complete (later CODEX tasks as their own jobs).
+- **Design block (UI surface), CODEX tasks and scheduling:** lead-mode-deltas.md, "Lead mode delta - Build cases" (read it when the plan has a UI surface or a CODEX task).
 - **Reports:** handle the status per phases.md "Phase 2 - status handling"; verify with targeted slices - DONE is a claim until you have seen the output; NEEDS_CONTEXT: a REVISED spec as a fresh job.
 - **Smoke gate:** when every task has landed, run phases.md "Phase 2" smoke gate in full (build, tests, the `verify` skill with what you observed, judging-checks diff). A broken smoke gate means fixes now, before any review.
 
 ### Gate 4 - Verify before declaring done
+
+Run it (Verify by running in the global CLAUDE.md) and report what you saw, not only that tests passed.
 
 ### The review gate - the build gets broken on purpose
 
@@ -115,7 +121,7 @@ Send the draft plan and the repository to the gate seat, read-only. While it run
   says so (not during the standing fast window in quota.md, no end
   date - the report names the home it ran on).
 
-## Standing habits (beyond the five in the global CLAUDE.md)
+## Standing habits
 
 - Waves launch whole: every task of a wave goes out as delegations in one
   message (fanout.md, "Build waves"); three tool calls' worth stays

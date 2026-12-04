@@ -36,7 +36,7 @@ outcome; the report names the seam that forced it. Each slice is a full
 part-1 brief with its own `<name>` and design file and without the delegation
 clause: every Astra works alone, so each launch drops `Agent` and the three
 `ANTHROPIC_DEFAULT_*_MODEL` variables. Effort xhigh; a user effort word pins
-as always (never below xhigh on an excluded-category build), and `max` or `ultra` is logged with its token count, because
+as always (never below xhigh on a build in the xhigh six, never below high on a client-facing release), and `max` or `ultra` is logged with its token count, because
 either costs several times more per slice and `ultra` spawns children on its
 own. At most 3 launches in flight, one background Bash call each per part 2;
 the rest queue and start as slots free. Smoke-gate each slice as it lands
@@ -113,7 +113,7 @@ verify their work yourself. Every Agent call passes `effort: "xhigh"`. Before ev
 time, model, slice - to `.fabstra/DELEGATION-<name>.log`; that log is the
 provenance record if this session is cut off. If an Agent call errors,
 continue solo." The lead writes the brief's effort word in place of xhigh
-when the user pinned one (never below xhigh on an excluded-category build). Mark it
+when the user pinned one (never below xhigh on a build in the xhigh six, never below high on a client-facing release). Mark it
 UNVERIFIED in the logbook the first time it runs (the haiku mapping rides
 `--settings` because `~/.claude/settings.json` pins
 `ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5` and user-settings env beats
@@ -159,7 +159,7 @@ harness. Add `--strict-mcp-config` when the task needs no MCP server; it
 skips every configured server and cuts startup time. Keep `Agent` in `--allowedTools`, and the three `ANTHROPIC_DEFAULT_*_MODEL` variables, only when the brief carries the delegation clause; otherwise drop both from the command, so an uninvited delegation cannot happen. The variables exist only so an Agent call inside the session resolves to Sol instead of a Claude id the proxy cannot serve; they apply to this call alone. Those Agent calls carry an explicit `effort` (the delegation clause) rather than rely on inheritance. Effort: xhigh for builds; `max` only for a final
 review - on 2026-09-05 a max-effort Astra build spent its first ten minutes
 reading every test file. A user effort word in the brief pins this call like
-any other, except that an excluded-category build stays at xhigh. `--output-format json` with the spec fed on stdin (`< spec.md`,
+any other, except that a build in the xhigh six stays at xhigh and a client-facing release at high or above. `--output-format json` with the spec fed on stdin (`< spec.md`,
 so stdin reaches EOF) is what stops the nested `claude -p` from hanging
 after it prints; the spec is not a command-line argument, so its length
 is not capped (a 40 KB spec has passed); the report is
@@ -205,7 +205,7 @@ review spec: Reviewer S, Sol at xhigh through the proxy (the Phase 3 proxy
 command with `--model gpt-6.2-sol --effort xhigh` and its 500000 context
 variable; ledger ids `S<n>`; named S, not B, because Reviewer B is the
 cooldown seat after a Claude build, transport.md), and Reviewer C, a fresh
-Fable 5.2 at high, or xhigh on a build in an excluded category, on both transports (credits first: transport.md, "Reviewer C on credits (fable-review.py)", at that effort; its fallback is one Agent tool call, `subagent_type: "model-router:reviewer"` at `effort: "high"`, or `effort: "xhigh"` on a build in an excluded category,
+Fable 5.2 at high, or xhigh on a build in the xhigh six, on both transports (Reviewer C: fable-review.py on plan credits, then the credits pool, then `model-router:reviewer` (Opus 5.5 fallback) - transport.md, "Reviewer C on credits (fable-review.py)" - at that effort,
 the spec verbatim). Launch both in the same message. Give each seat its own
 findings file: substitute `fabstra-review-findings-sol.md` and
 `fabstra-review-findings-fable.md` for the spec's `fabstra-review-findings.md`
@@ -244,7 +244,7 @@ logbook's findings ledger - not any model's report - is the record of
 agreement. (a) Merge: collapse duplicates (same file and defect), tag every
 finding by source - S, C, `G` (a Reviewer G `G<n>` row you confirmed;
 pro-consult.md, "Reviewer G"), or a combination such as S+C or
-S+G - and enter each in the ledger as OPEN. Then, before any brief: apply the fix threshold of phases.md "Phase 4" (JC 2026-11-23): a finding whose `breaks` target and proof you have not confirmed is WITHDRAWN there as a follow-up and never reaches the builder, except a credible safety-invariant breach you cannot safely verify, which goes to JC (same section); next the build-wide ceiling at the end of this part: a finding that passes the threshold but is first raised after its two fix rounds are spent is ESCALATED at intake with the reason `blocked by build-wide ceiling` (no claim of two failed attempts on it) and goes into no fix brief unless JC orders the fix; beyond that, the lead may WITHDRAW a finding at any stage with one logged line of reason; unanimity is not required. (b) Send
+S+G - and enter each in the ledger as OPEN. Then, before any brief: apply the fix threshold of phases.md "Phase 4" (JC 2026-11-23): a finding whose `breaks` target and proof you have not confirmed is WITHDRAWN there as a follow-up and never reaches the builder, except a credible safety-invariant breach you cannot safely verify, which goes to JC (same section); beyond that, the lead may WITHDRAW a finding at any stage with one logged line of reason; unanimity is not required. (b) Send
 every open finding that passed the threshold and is not ESCALATED to the solo builder, verbatim, tagged, with its bug class and the check its fix must satisfy (the fix-packet rule of phases.md "Phase 4"), in a new brief:
 "these findings are against your design at `.fabstra/DESIGN-<name>.md`;
 answer each one FIXED (with the verification you ran) or REBUTTED (with
@@ -270,14 +270,12 @@ only when it needs something the solo session cannot reach (a plugin skill
 with `disable-model-invocation`, a Claude-only MCP tool); log it. It is
 re-reviewed or verified like any other change, under (e) - Sol reviewing
 Claude-written code is a cross-family check, so the set does not shrink for
-it. (e) Re-run the smoke gate after every code-changing round. This is the one trigger and confirmation rule that (c), (d) and (f) point to. Rounds 2-3: re-run the ACTIVE REVIEWER SET (part 4, recomputed) - round 2 on the full build (`scope=full`), round 3 on the changes since the last reviewed state (`scope=diff`), by the scope rules of phases.md "Phase 4"; each seat's spec carries `<prior_findings>` from this ledger under the round rules, ledger transitions and PRE-EXISTING routing of phases.md "Phase 4", and its `VERIFIED FIXED: <id>` lines are the confirmation. Reviewer G runs in no re-review; its rows never confirm a fix. The review cap of phases.md "Phase 4" holds here: 3 rounds (JC 2026-11-23), 5 on an excluded-category build (JC 2026-11-24). An excluded build's round 4 or 5 runs only when a claimed P1 fix passes its failing check (you check it), and then by one seat on the round's changes: Reviewer S when Sol is eligible in the recomputed set, else Reviewer C (part 4's C-only fallback, xhigh on both transports); no second seat, no Neon; that seat's `VERIFIED FIXED` lines confirm. A code-changing round with no re-review - past the cap, or an excluded build's fix round after round 3 with no qualifying P1 (the build stays under its cap; a later qualifying P1 fix brings round 4 or 5: phases.md "Phase 4") - is closed by the lead's own verification (the failing check now passes, confirmed with a targeted slice), which stands in for the confirmation in (c) and (f), and gets the Hydrogen fix check once its smoke gate passes (pro-consult.md, with its own eligibility and skip rules; snapshot before the fix brief launches). A round past the cap runs only on JC's go (one per go), by the active set (excluded: the one-seat rule above). The cap gives no finding an extra attempt. The build-wide ceiling below comes first (checked at intake, (a)): once the two fix briefs are spent, a still-open or newly raised finding is ESCALATED, not fixed, and the lead's verification stands in only for a fix JC then orders that no round re-reviews. (f) SHIP GATE = the lead's verdict: the ledger shows every finding FIXED (confirmed under (e)), WITHDRAWN (by the lead, one logged line), or ESCALATED to the user; in rounds 1-3 every seat of the active set still runs (both, unless part 4 reduced it to Reviewer C) and re-reviews every code-changing round; an excluded build's rounds 4-5 follow the one-seat rule of (e). A taste-only finding against the Design block is WITHDRAWN by the
+it. (e) Re-run the smoke gate after every code-changing round. This is the one trigger and confirmation rule that (c), (d) and (f) point to. Rounds 2-3: re-run the ACTIVE REVIEWER SET (part 4, recomputed) - round 2 on the full build (`scope=full`), round 3 on the changes since the last reviewed state (`scope=diff`), by the scope rules of phases.md "Phase 4"; each seat's spec carries `<prior_findings>` from this ledger under the round rules, ledger transitions and PRE-EXISTING routing of phases.md "Phase 4", and its `VERIFIED FIXED: <id>` lines are the confirmation. Reviewer G runs in no re-review; its rows never confirm a fix. The review cap of phases.md "Phase 4" holds here: 3 rounds (JC 2026-11-23), 5 on an excluded-category build (JC 2026-11-24). An excluded build's round 4 or 5 runs only when a claimed P1 fix passes its failing check (you check it), and then by one seat on the round's changes: Reviewer S when Sol is eligible in the recomputed set, else Reviewer C (part 4's C-only fallback, xhigh on the xhigh six, else high, on both transports); no second seat, no Neon; that seat's `VERIFIED FIXED` lines confirm. A code-changing round with no re-review - past the cap, or an excluded build's fix round after round 3 with no qualifying P1 (the build stays under its cap; a later qualifying P1 fix brings round 4 or 5: phases.md "Phase 4") - is closed by the lead's own verification (the failing check now passes, confirmed with a targeted slice), which stands in for the confirmation in (c) and (f), and gets the Hydrogen fix check once its smoke gate passes (pro-consult.md, with its own eligibility and skip rules; snapshot before the fix brief launches). A round past the cap runs only on JC's go (one per go), by the active set (excluded: the one-seat rule above). The cap gives no finding an extra attempt. The per-finding ceiling ((c) above) comes first: once a finding's two fix briefs are spent, it is ESCALATED, not fixed, and the lead's verification stands in only for a fix JC then orders that no round re-reviews. (f) SHIP GATE = the lead's verdict: the ledger shows every finding FIXED (confirmed under (e)), WITHDRAWN (by the lead, one logged line), or ESCALATED to the user; in rounds 1-3 every seat of the active set still runs (both, unless part 4 reduced it to Reviewer C) and re-reviews every code-changing round; an excluded build's rounds 4-5 follow the one-seat rule of (e). A taste-only finding against the Design block is WITHDRAWN by the
 orchestrator with one line (the arbitration rule in phases.md) and never goes
 back to the solo builder; a feasibility finding against it is handled like
 any other. An ESCALATED finding blocks shipping until the user rules; only a fix JC orders returns it to OPEN under its own id with its history, its brief count never reset, and a failed ordered fix is ESCALATED again; JC's go for a further round alone lets the reviewers check it (its `<prior_findings>` row reads `ESCALATED - review only`) and puts it in no fix brief (phases.md "Phase 4", review cap).
 Nothing ships without this gate. Ceilings: findings count not dropping
-means the design is wrong - stop and escalate with the full history; two
-fix rounds after the initial review is the hard ceiling, after which every
-still-open item is ESCALATED.
+means the design is wrong - stop and escalate with the full history.
 
 **6. Report and log.** The report names the lane, the builder model
 and effort, the smoke-gate result, both reviewer seats and their durations

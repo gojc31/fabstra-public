@@ -78,10 +78,10 @@ No `--bare` here: on Claude Code 2.1.280 bare mode disables the subscription
 login and the child answers 'Not logged in' (verified 2026-09-23); the child
 therefore loads CLAUDE.md, which is fine for a Claude seat. The build effort
 follows the task's tier as in phases.md, "Claude seat efforts". The designer route
-uses this same command with `--model claude-opus-5-5 --effort xhigh`.
+uses this same command with `--model claude-opus-5-5 --effort high`.
 
 Reviewer the same way, read-only: `--model claude-opus-5-5 --effort high --permission-mode
-default --allowedTools "Read,Grep,Glob,Bash"` with the Phase 3 spec verbatim, and `--effort xhigh` for a build in an excluded category
+default --allowedTools "Read,Grep,Glob,Bash"` with the Phase 3 spec verbatim, and `--effort xhigh` for a build in the xhigh six
 (the last rung of the reviewer rule below, after `fable-review.py` and the credits pool; Fable never runs on the Claude login).
 Spend it knowingly - it draws on the Claude window the routed session was
 chosen to protect - and log every such call as `login: claude`. Do not plan a
@@ -127,7 +127,7 @@ those are the credits routes, then the stripped-env launches above.
 proxy reviewer exists. The reviewer runs first on `scripts/fable-review.py`
 (credits; transport.md, "Reviewer C on credits (fable-review.py)", attempt
 order); its fallback is the credits pool (effort high, xhigh for
-a build in an excluded category; Fable never runs on the Claude subscription login, credits-only since 2026-11-21), then the stripped-env headless command above on `--model claude-opus-5-5`, logged `login: claude`. Pool form:
+a build in the xhigh six; Fable never runs on the Claude subscription login, credits-only since 2026-11-21), then the stripped-env headless command above on `--model claude-opus-5-5`, logged `login: claude`. Pool form:
 `pool/claude-fable-5-2` (a client's work: `client-<slug>/claude-fable-5-2`
 with its own `client-<slug>: usable` line, haiku mapping on the same prefix)
 headless on the credits pool at the same effort, with the read-only flags above

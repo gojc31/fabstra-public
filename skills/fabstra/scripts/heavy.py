@@ -12,7 +12,7 @@ stay literal. A Windows .cmd/.bat shim (npm, pnpm, npx) runs only when no
 argument holds a cmd.exe metacharacter; otherwise call the tool's .exe or a
 script file.
 
-Before and after the command it prints `tree=<id>`: a fingerprint of HEAD,
+Before the command it prints `tree=<id>` and after it `tree-after=<id>`: a fingerprint of HEAD,
 the staged diff, the unstaged diff and untracked files, repo-wide, leaving out
 `.fabstra/` (the logbook) and ignored files. A logged result names exactly
 what it tested only when both ids match; a changed id prints a warning.

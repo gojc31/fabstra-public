@@ -34,7 +34,7 @@ being round-robined until the credit check disables it. The proxy
 remembers a credential's last error per model, so a login that once answered
 "not supported" for a model is not retried until the proxy restarts. Never
 edit a `~/.cli-proxy-api/*.json` file in place to nudge it - a failed
-rewrite can leave it empty; restart the proxy instead. Spend Astra on the Astra rows - an architecture or data-model decision, a plan whose check you cannot state, "break it", a re-review after a Sol miss on a P1 - and let Sol hold every other gate, parent and review seat (excluded work at xhigh) and Terra/Luna do the routed typing.
+rewrite can leave it empty; restart the proxy instead. Spend Astra on the Astra rows - an architecture or data-model decision, a plan whose check you cannot state, "break it", a re-review after a Sol miss on a P1 - and let Sol hold every other gate, parent and review seat (the xhigh six at xhigh) and Terra/Luna do the routed typing.
 
 ## The fast pin (last bullet of the effort rubric)
 
@@ -61,15 +61,19 @@ rewrite can leave it empty; restart the proxy instead. Spend Astra on the Astra 
   (`echo "biz <YYYY-MM-DD>" >> ~/.codex-fast-skip`; a dated line lapses after
   that PHT day) and tell JC once, because the seat may hold a banked reset
   only JC uses. Read-only
-  Codex-transport launches (the Codex review fallback) go native, round-robin
-  over the two homes: `H=$(codex-fast-home) || H=`,
+  Codex-transport launches (the Codex review fallback) go native on the home the
+  picker prints: `H=$(codex-fast-home) || H=`,
   then `CODEX_HOME="$H" CODEX_DIRECT=1 node "$C" task ...` only when `H` is
   non-empty (an empty `H` first runs `unset CODEX_HOME CODEX_DIRECT`, so an
-  inherited native selection cannot survive; `~/bin/codex-fast-home` alternates .codex-pro / .codex-biz and
-  prints the home; `codex-fast-home peek` shows the next one without
-  advancing). A usage-limit error on one home -> append it to the skip file,
-  `echo pro >> ~/.codex-fast-skip` (or `biz`; the file holds one name per
-  line and the picker skips every listed home for the rest of the window),
+  inherited native selection cannot survive; `~/bin/codex-fast-home` prints the
+  home: while the Business pin is live, the pinned homes first, round-robin among
+  them, then `.codex-pro` only when every pinned home is skipped; with no live pin,
+  round-robin over `.codex-pro` / `.codex-biz`; `codex-fast-home peek` shows the
+  next one without advancing). A usage-limit error on one home -> append it to
+  the skip file with its reset date, `echo "pro <reset YYYY-MM-DD>" >> ~/.codex-fast-skip`
+  (`<home> <reset YYYY-MM-DD>`, one home per line; the picker skips the home
+  through that PHT day and takes it back the day after; a bare name is never
+  written, because the picker would skip it until someone removes the line),
   and relaunch. When every home is skipped the picker prints "codex-fast-home:
   all fast homes skipped (<list>) - use the router launch (quota.md)" to
   stderr and exits 3, so `H` is empty: run the router launch with no prefix
@@ -127,7 +131,7 @@ rewrite can leave it empty; restart the proxy instead. Spend Astra on the Astra 
 **Astra blocked, how to read it:** this reads the same for Sol and Astra,
 each with its own id. Quota errors are 429 "All credentials
 for model gpt-6.2-sol are cooling down" (or `gpt-6.2-astra`; every login spent or cooling) or
-"usage_limit_reached" from the proxy, or 503 "auth_unavailable: no auth available (providers=codex ...)" (every login refused - seen 2026-11-17 with an upstream 402 deactivated_workspace; on a 6.2 id, until the GPT-6.2 re-probe passes on or after 2026-11-21 15:27, it may be a remembered per-login model rejection rather than spent quota, so the paid API seat also needs the usage-endpoint check - transport.md, "API seat (OpenAI credits)"), or a Codex job that fails within
+"usage_limit_reached" from the proxy, or 503 "auth_unavailable: no auth available (providers=codex ...)" (every login refused - seen 2026-11-17 with an upstream 402 deactivated_workspace; on a 6.2 id it may be a remembered per-login model rejection rather than spent quota, so the paid API seat also needs the usage-endpoint check - transport.md, "API seat (OpenAI credits)"), or a Codex job that fails within
 seconds with the same text. A 400 "not supported when using Codex with a
 ChatGPT account", or any other model-rejected / unsupported-model error on a
 6.2 id, means that login or home has lost or not yet gained the model; it is

@@ -47,12 +47,11 @@ rewrite can leave it empty; restart the proxy instead. Spend Astra on the Astra 
   and their write probes (`--write`) launch on the router - prefix line
   `unset CODEX_HOME CODEX_DIRECT`, no picker, standard tier - so the proxy
   spreads them over every ChatGPT login (`proxy-pin both`) instead of
-  draining gojc31 Pro; log `router (builds rotate)`. **Business fast pin
-  (JC 2026-11-25; OpenAI gives ChatGPT Business fast mode at no extra charge
-  through 2026-12-31):** while `~/.codex-fast-pin` is live (its `until=` line,
-  2026-12-30; it lapses by itself), a `--write` launch first runs
+  draining the Pro home; log `router (builds rotate)`. **Business fast pin:**
+  while `~/.codex-fast-pin` is live (until its `until=` date; it lapses by
+  itself), a `--write` launch first runs
   `H=$(codex-fast-home build) || H=`: a non-empty `H` is a pinned Business
-  home (round-robin over the pin's `homes=` line: `.codex-biz`, `.codex-dave`, `.codex-softwave` as of 2026-11-25), so the build runs native and fast on it (hop rule 7:
+  home (round-robin over the pin's `homes=` line, e.g. `.codex-biz` and any configured extra pinned homes), so the build runs native and fast on it (hop rule 7:
   write probe on that home first); an empty `H` (no pin, or every pinned home
   skipped) is the router launch above. `build` never returns `.codex-pro`.
   Reviews also take the pinned homes first and fall back to `.codex-pro` only

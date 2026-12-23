@@ -122,9 +122,12 @@ def read(p: Path) -> str | None:
 
 
 def size(p: Path) -> int | None:
-    """The byte size of `p`, or None when it is missing or cannot be stat-ed."""
+    """The byte size of `p` with LF line endings, or None when it is missing or unreadable.
+
+    A Windows checkout (core.autocrlf) adds one CR per line; the caps are for the committed text.
+    """
     try:
-        return p.stat().st_size if p.is_file() else None
+        return len(p.read_bytes().replace(b"\r\n", b"\n")) if p.is_file() else None
     except OSError:
         return None
 

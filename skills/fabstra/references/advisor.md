@@ -1,18 +1,21 @@
 # Advisor - Fable consult by default, the tool on opt-in
 
-Reached from: SKILL.md References (every run, before each Claude seat), the global CLAUDE.md "Fable consult" section (the precedence rule), specs.md "Advisor block", phases.md "The run logbook" (the `advisor=` line, parking and the report), lead-mode-deltas.md (the senior seat), lane-d.md (headless seats)
+Contents: What it is; The run's line; Fable consult on credits (default); The switch; Lifecycle; Pairing; Cost and limits; Who must not consult; What the builder does
+
+Reached from: SKILL.md References (per seat: before each Claude seat unless `advisor-state.py status --project` prints effective=off with no `*_advisorModel=invalid` line and the logbook says `advisor=off`), the global CLAUDE.md "Hard work, reviews & consults" section (the precedence rule), specs.md "Advisor block", phases.md "The run logbook" (the `advisor=` line, parking and the report), lead-mode-deltas.md (the senior seat)
 
 ## What it is
 
 Claude Code's advisor tool (`/advisor <model>`, setting `advisorModel`, flag
 `--advisor <model>`; experimental) lets a seat's model consult an
-equal-or-higher Claude model mid-task. In fabstra terms it is a server-side
-tool inside that seat's own turn: not a subagent, not a routing step, not a
-review. Its replies are advice under Rule 6: checked against the spec and the
-code, and the lead still rules. A seat that consults it starts no
-orchestration flow, so the "delegated seats start no orchestration" rule
-holds. It is not Pro consult (pro-consult.md), which is the lead's, sees only
-a brief, and cannot read the repo.
+equal-or-higher Claude model mid-task, inside that seat's own turn. Its
+replies are advice under Rule 6: checked against the spec and the code, and
+the lead still rules. A seat that consults it starts no orchestration flow.
+It is not a review, and not Pro consult (pro-consult.md), which is the lead's
+and sees only a brief.
+
+The 2026-11-12 pilot and the superseded always-on decision:
+archive/2026-12-04-advisor-history.md.
 
 ## The run's line
 
@@ -28,42 +31,71 @@ flipped to off by JC 2026-11-20):
 - `advisor=off (cli below 2.1.321)` - an opt-in run whose switch-on fell back
   (below); the consult does not replace the tool there.
 
-A logbook with no `advisor=` line (a run started before 1.13.0) counts as
-`advisor=off`. An auto run is one logged `advisor=fable` or `advisor=opus`
-(opt-in only since 2026-11-20); an opt-out run is one logged `advisor=off`
+A logbook with no `advisor=` line counts as `advisor=off`.
+An auto run is one logged `advisor=fable` or `advisor=opus`
+(opt-in only, JC 2026-11-20); an opt-out run is one logged `advisor=off`
 in any form. Review and experiment seats stay advisor-free on every run (Who
 must not consult).
 
 ## Fable consult on credits (default)
 
-`scripts/fable-consult.py` asks Fable 5.2 over the plain Messages API on the
+`scripts/fable-consult.py` asks Opus 5.6 (`--model
+claude-fable-5-2` only when pinned) over the plain Messages API on the
 pool's plan credits, not the subscription (JC 2026-11-20). It is a plain API
-call, not Claude Code, so it works from VS Code too. Command shape:
-`python $MODEL_ROUTER_HOME/scripts/fable-consult.py (maintainer's machine only - not shipped) (--brief "<question>" | --brief-file <path>) [--transcript <jsonl> | --session-id <id> | --no-transcript] [--files <path> ...] [--effort high] [--max-usd 2] [--pool pool|client-<slug>] [--out <file>] [--dry-run]`.
-By default it attaches this session's transcript (condensed: tool results
-trimmed to 2k/8k, thinking dropped). Exit 0 advice; 2 bad arguments or config, no
-account, transcript not found, or a pre-flight bound over `--max-usd`
-(nothing sent); 3 refusal, max_tokens or empty; 4 API, network, or every
-account of every pool tried out of credit. Ledger rows are `"kind": "consult"` in fable-review's
-ledger. A client's work bills `--pool client-<slug>` when that client has an
-account in accounts.json; a client with none uses the default pool (JC 2026-11-25).
-The asked pool goes first; when it has no usable account, or every account of it
-answers credit-low, the script borrows any other pool's accounts, client pools
-included, for any work (JC 2026-11-28, "any pool, any work"): JC's own `pool`
-first, then client pools by most estimated credit left, with one stderr
-borrowing line. An unknown pool name is exit 2, never a borrow; an explicit
-`--account <id>` works for any pool and bypasses the pool order. The footer's
-`account:` line and the ledger row name the pool that paid, with
-`(borrowed; asked pool <X>)` / `asked_pool` when borrowed; the full rule is in
-transport.md, "Reviewer C on credits (fable-review.py)", Command.
+call, not Claude Code, so it works from every surface:
+
+    python $MODEL_ROUTER_HOME/scripts/fable-consult.py (maintainer's machine only - not shipped) (--brief "<question>" | --brief-file <path>) [--transcript <jsonl> | --session-id <id> | --no-transcript] [--files <path> ...] [--effort high] [--model claude-fable-5-2] [--pool pool|client-<slug>] [--own-work] [--out <file>] [--dry-run]
+
+Without a transcript flag it attaches this session's transcript, condensed.
+The cost bound is the script's own default; pass `--max-usd` only to change
+it. Every flag, the pool order and the ledger: the script's docstring.
+
+| Exit | Meaning | What to do |
+|---|---|---|
+| 0 | advice | weigh it under Rule 6 |
+| 2 | bad arguments or config, unknown or refused pool, no account, transcript not found, or the cost bound exceeded; nothing was sent | a client pool refused for another client's material: once more with `--pool pool`; else log it, tell JC once in that reply, carry on without it |
+| 3 | refusal, max_tokens or empty | the same |
+| 4 | API, network, or every allowed account out of credit | the same |
+
+No non-zero exit ever switches the advisor tool on as a substitute.
+
+**Which pool pays.**
+- A client's work passes `--pool client-<slug>` when that client has an account
+  in `~/.claude-credits/accounts.json`; a client with none uses the default
+  pool (JC 2026-11-25).
+- The script checks whose material goes out: the cwd, `--files` and
+  `--brief-file` by path, a session-store transcript (attached ones too) by the
+  working folders it records, an explicit `--transcript` from elsewhere by its path as well. With
+  no `--pool` it picks a client pool only when all of that is the one client's.
+  An explicit `--pool client-<slug>` is refused (exit 2, nothing sent) for
+  another client's material: run it again with `--pool pool`.
+- The same check holds for every client account a consult could use,
+  `--own-work` and `--account` included: another client's material, a folder no
+  client lists, or a transcript that records no working folder keeps client
+  pools out. `fable-review.py` refuses a wrong explicit pool the same way.
+- A dry pool borrows by itself: a client's work borrows only JC's own `pool`.
+  JC's `pool` borrows a client pool only for JC's own work (JC 2026-11-28, "my
+  work only"), and only when both locks hold: the `--own-work` flag, and the
+  cwd plus every `--files`, explicit `--transcript` and `--brief-file` path
+  under a root in `~/.claude-credits/own-work-roots.txt`. An explicit
+  `--account <id>` obeys the same rule.
+- `--own-work` is for JC's own tooling work only, never client or cross-client
+  work. Such a consult keeps its `--brief-file`, `--files` and plan inputs
+  under `<repo>/.fabstra/scratch/`, never in the session scratchpad.
+  own-work-roots.txt never lists a Temp or scratchpad folder, the home folder,
+  or a folder holding client work.
+- Own work with both locks and no `--pool` or `--account` pays first from the
+  pools in accounts.json `own_work_first_pools`, then `pool` (JC 2026-11-29).
+- stderr names each borrowing or the lock that failed, and the footer's
+  `account:` line names the pool that paid.
 
 **Precedence** (JC 2026-11-20; the single statement of it):
 
 1. Default (`advisor=off`): no subscription advisor tool. The consult
-   checkpoints of the global CLAUDE.md "Fable consult" section apply to every
+   checkpoints of the global CLAUDE.md "Hard work, reviews & consults" section apply to every
    top-level session, a FabStra lead included. FabStra's plan call (below)
    IS that section's "before committing to a plan" checkpoint, not an extra
-   one.
+   one, and like it runs only when the plan gets no Gate 1b.
 2. "advisor fable" or "advisor opus" in the brief or from JC
    (`advisor=fable|opus`): the subscription tool at those checkpoints INSTEAD
    of the script, never both; the rest of this file runs it, switched on
@@ -71,17 +103,17 @@ transport.md, "Reviewer C on credits (fable-review.py)", Command.
    default run never switches the tool on.
 3. "no advisor" (`advisor=off (no advisor)`): neither.
 
-A `fable-consult.py` call at a checkpoint that exits 0: weigh the advice under
-Rule 6. Any non-zero exit (2, 3 or 4): log it, tell JC once in that reply,
-carry on without it, and never switch the tool on as a substitute.
-
-- **The lead's plan call.** An Opus 5.5 orchestrator or lead on a default run
-  makes its one plan call (Lifecycle: after the plan and task split, before
-  the gate) as `fable-consult.py --brief "<the plan question>" --files
-  <scratch>/fabstra-plan-<name>.md` (a client's work adds `--pool client-<slug>` if that client has an account; a dry pool borrows another, above)
+- **The lead's plan call.** Skip it when the lead already runs the consult's
+  model (an Opus 5.6 lead without a `--model` pin) and log
+  `consult-plan=skipped (same model)`: Gate 1b and the Gemini consult give the
+  outside view (JC 2026-12-22). Any other lead on a default run whose plan gets no Gate 1b (contained or small change, Lead mode without a
+  gate) makes its one plan call (Lifecycle: after the plan and task split,
+  before the build) as `fable-consult.py --brief "<the plan question>" --files
+  <scratch>/fabstra-plan-<name>.md` (plus `--pool client-<slug>` or `--own-work`, as above)
   with the session transcript, and logs
   `consult-plan=yes` (a failed call: `consult-plan=failed (exit <n>)`). A
-  Fable 5.2 lead skips it.
+  plan that gets Gate 1b logs `consult-plan=skipped (gate 1b)`. A consult JC
+  asks for always runs.
 - **Builders.** A builder may call `fable-consult.py --no-transcript --files
   <the files it is deciding on> --brief "..."` at most twice - before
   settling the approach and before DONE - as the builder spec's consult block
@@ -118,13 +150,13 @@ status read.
 
 ## Lifecycle
 
-An Opus 5.5 orchestrator or lead on an auto run makes one advisor call per
-plan (a default run makes it through `fable-consult.py`, above): after drafting the plan and task split, before the plan goes to the
+An Opus 5.6 orchestrator or lead on an auto run makes one advisor call per
+plan (a default run follows "The lead's plan call", above): after drafting the plan and task split, before the plan goes to the
 gate seat (JC 2026-11-16). It weighs the reply under Rule 6 and logs
 `advisor-plan=yes` in RUN.md. A Fable orchestrator skips it, since a Fable 5.2
 advisor adds nothing to a Fable 5.2 lead. Past that call the lead consults
-only at the global checkpoints (Precedence above); the lead session holds it while it is on
-(verified 2026-11-12). Only auto runs switch. An opt-out run never runs
+only at the global checkpoints (Precedence above); the lead session holds it
+while it is on. Only auto runs switch. An opt-out run never runs
 `on` or `off` - not at a mismatch, not when it stops early, not when it
 parks: the shared setting may belong to another live run.
 
@@ -202,7 +234,7 @@ another run or JC may have changed it since the last seat.
 - Headless `claude -p` Claude seats always carry an explicit state:
   `--advisor <model>` on an auto run, only after that launch's status read
   found the disable variable unset; `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in
-  the child's env on an opt-out run, as the pilot's control arm did (lane-d.md).
+  the child's env on an opt-out run, as the pilot's control arm did (references/archive/2026-12-03-lane-d.md).
 
 The builder paragraph (specs.md "Advisor block") goes into a builder spec only
 when the effective state matches the run's line; otherwise the lead asks JC
@@ -214,7 +246,8 @@ run.
 status read:
 
 - after its last builder has landed (after the final accepted fix round)
-  and the lead's pre-done checkpoint has run (global CLAUDE.md), before the
+  and any pre-done checkpoint global CLAUDE.md still asks for has run (none
+  on a run with Phase 3 + smoke gate, unless a question stays open), before the
   report; once cleanup is confirmed it logs
   `advisor-phase=post-build`;
 - whenever it parks (logbook `parked`, `/clear-prep`) or stops early.
@@ -245,12 +278,11 @@ them. Shutdown policy, for every `off` that does run:
 ## Pairing
 
 The advisor must rank at or above the seat's model (equal is allowed): Opus
-5.5 seats take an Opus or Fable advisor; a Fable 5.2 session accepts only a
+5.6 seats take an Opus or Fable advisor; a Fable 5.2 session accepts only a
 Fable 5.2 advisor, so an Opus advisor never attaches to a Fable orchestrator
 or Reviewer C. An invalid pair in `-p` mode prints a warning and runs without
-it (local probe, CLI 2.1.318; the docs say it exits at launch). Fable 5.2 as
-advisor needs CLI 2.1.321+ (the switch refuses it below, exit 3); this
-machine runs 2.1.322 (2026-11-12).
+it. Fable 5.2 as advisor needs CLI 2.1.321+ (the switch refuses it below,
+exit 3).
 
 ## Cost and limits
 
@@ -285,24 +317,3 @@ carries the advisor block (specs.md), verbatim:
 The builder lists each consult and what it did with the advice in its report;
 the lead logs the count on the task line (`consults=<n>`). On a default run the
 builder spec carries the consult block instead (specs.md, "Advisor block").
-
-## Evidence
-
-Pilot 2026-11-12 (`~/.fabstra/RUN-advisor.md`): headless Opus 5.5 builders at
-medium effort, tasks B/D/E of the ownership-test harness, n=9 runs per arm,
-under these specs:
-
-| Arm | All hidden tests passing | Median cost per run | Median wall |
-|---|---|---|---|
-| No advisor | 6/9 | $0.48 | 79 s |
-| Opus 5.5 advisor | 6/9 | $1.31 | 176 s |
-| Fable 5.2 advisor | 7/9 (one task-E run caught the header-row rule) | $2.61 (Fable advisor share $1.78) | 262 s |
-
-Every advisor run consulted twice. The blind grade found no behaviour changes
-in any arm. Under the bar set before the pilot (2 or more additional passing
-runs) neither advisor showed a measured gain.
-
-Decision (JC, 2026-11-12, superseded 2026-11-20): the advisor ran
-automatically on every run with Fable 5.2 - JC's choice, not a recommendation
-the data made. Since 2026-11-20 the tool is opt-in and the Fable consult on
-credits takes its place (The run's line).

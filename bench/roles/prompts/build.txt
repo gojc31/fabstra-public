@@ -1,0 +1,2 @@
+Job: you are the builder. Implement PLAN.md, following docs/CONVENTIONS.md. It is finished when everything in the plan holds, `python -m pytest -q` passes and the new behaviour has tests. Do not edit the existing tests.
+Reply with one line when done.

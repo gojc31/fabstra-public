@@ -4,8 +4,17 @@
 
 # Default model for a plain `codex` session. The skills always pass --model explicitly,
 # so this only affects interactive use. Set it to whatever your plan serves.
-model = "gpt-6-astra"
-model_reasoning_effort = "low"
+# Copy codex/medium.config.toml to ~/.codex/medium.config.toml for opt-in `codex -p medium`
+# on routine/mechanical tasks at lower quota burn.
+model = "gpt-6.3-astra"
+model_reasoning_effort = "high"
+service_tier = "default"
+
+[agents]
+max_threads = 12
+default_subagent_model = "gpt-6.3-astra"
+default_subagent_reasoning_effort = "medium"
+job_max_runtime_seconds = 1200
 
 # The "router" provider = the local CLIProxyAPI proxy. The `codex` shim in bin/ adds
 # `-c model_provider=router` to every call so model traffic goes through the proxy and

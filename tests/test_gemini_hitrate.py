@@ -59,6 +59,58 @@ def test_scored_lines_summed_per_seat_mode(tmp_path):
     assert data["totals"]["launches"] == 3
 
 
+def test_t3_seats_counted_by_mode(tmp_path):
+    write_run(tmp_path, "RUN.md", [
+        "- seat=gemini mode=plan via=api model=neon ok leads=2 real=1",
+        "- seat=agy-gemini-t3 mode=plan model=gemini-4-neon level=high leads=10 real=6",
+        "- seat=agy-gemini-t3 mode=report model=gemini-4-neon level=high leads=5 real=1",
+        "- seat=agyseat-t3 model=gemini-4-neon level=high leads=4 real=4",  # Reviewer AG logs no mode: review
+        "- seat=agyseat-t3 mode=plan model=gemini-4-neon level=high leads=3 real=0",
+        "- seat=agyseat-t3x mode=plan leads=90 real=90",
+    ])
+    data = as_json(run([tmp_path, "--json"], tmp_path=tmp_path))
+    got = {(r["seat"], r["mode"], r["via"]): (r["launches"], r["leads"], r["real"]) for r in data["rows"]}
+    assert got == {
+        ("gemini", "plan", "api"): (1, 2, 1),
+        ("agy-gemini-t3", "plan", "t3"): (1, 10, 6),
+        ("agy-gemini-t3", "report", "t3"): (1, 5, 1),
+        ("agyseat-t3", "review", "t3"): (1, 4, 4),
+        ("agyseat-t3", "plan", "t3"): (1, 3, 0),
+    }
+    t = data["totals"]
+    assert (t["launches"], t["scored"], t["leads"], t["real"]) == (5, 5, 24, 12)
+
+
+def test_t3_dispatch_line_is_not_a_result(tmp_path):
+    write_run(tmp_path, "RUN.md", [
+        "- seat=agy-gemini-t3 mode=plan dispatch=1/8",
+        "- seat=agy-gemini-t3 mode=plan dispatch=2/8 model=gemini-4-carbon level=high - LAUNCHED.",
+        "- seat=agyseat-t3 dispatch=1/6",
+        "- seat=agy-gemini-t3 mode=plan model=gemini-4-neon level=high leads=8 real=2",
+        "- seat=agyseat-t3 dispatch=2/6 model=gemini-4-neon level=high leads=1 real=1",  # one line for both
+    ])
+    data = as_json(run([tmp_path, "--json"], tmp_path=tmp_path))
+    t = data["totals"]
+    assert (t["launches"], t["scored"], t["unscored"], t["leads"], t["real"]) == (2, 2, 0, 9, 3)
+
+
+def test_t3_skip_and_answer_without_final_counts(tmp_path):
+    write_run(tmp_path, "RUN.md", [
+        "- seat=agyseat-t3 skipped: cap",
+        "- seat=agy-gemini-t3 mode=plan skipped: no gemini leads=0 real=0",
+        "- seat=agy-gemini-t3 mode=plan model=gemini-4-neon level=high leads=10 real=6 (no-write check clean)",
+    ])
+    data = as_json(run([tmp_path, "--json"], tmp_path=tmp_path))
+    assert row(data, "agyseat-t3", "review", via="t3")["skipped"] == 1
+    t = data["totals"]
+    assert (t["launches"], t["skipped"], t["unscored"], t["scored"], t["leads"]) == (3, 2, 1, 0, 0)
+
+
+def test_dispatch_text_on_a_gemini_record_changes_nothing(tmp_path):
+    write_run(tmp_path, "RUN.md", ["- seat=gemini mode=plan dispatch=1/8 ok"])
+    assert as_json(run([tmp_path, "--json"], tmp_path=tmp_path))["totals"]["unscored"] == 1
+
+
 def test_unscored_counted_not_summed(tmp_path):
     write_run(tmp_path, "RUN.md", [
         "- seat=gemini mode=pair 20s ok used 2 items",
@@ -491,3 +543,92 @@ def test_m8_unknown_model_kept(tmp_path):
     data = as_json(run([tmp_path, "--json"], tmp_path=tmp_path))
     got = sorted((r["model"], r["launches"], r["leads"]) for r in data["rows"])
     assert got == [("gemini-4-carbon", 1, 1), ("gemini-9-x", 1, 2)]
+
+
+def test_m9_fold_helium(tmp_path):
+    write_run(tmp_path, "RUN.md", [
+        "seat=helium mode=quick via=api model=helium ok leads=2 real=1",
+        "seat=helium mode=quick via=api model=gemini-helium ok leads=3 real=2",
+        "seat=helium mode=quick via=api model=gemini-4-helium ok leads=1 real=1",
+    ])
+    data = as_json(run([tmp_path, "--json"], tmp_path=tmp_path))
+    got = [(r["seat"], r["mode"], r["via"], r["model"], r["launches"], r["leads"], r["real"]) for r in data["rows"]]
+    assert got == [("helium", "quick", "api", "gemini-helium", 3, 6, 4)]
+
+
+# ---- performance fast-path edge cases & Helium CLI description ----
+
+def test_bom_first_line_helium_record(tmp_path):
+    d = tmp_path / ".fabstra"
+    d.mkdir()
+    (d / "RUN.md").write_bytes(b"\xef\xbb\xbfseat=helium mode=quick ok leads=3 real=2\n")
+    data = as_json(run([tmp_path, "--json"], tmp_path=tmp_path))
+    assert data["files_read"] == 1
+    assert data["unreadable"] == 0
+    quick = row(data, "helium", "quick")
+    assert (quick["launches"], quick["scored"], quick["leads"], quick["real"]) == (1, 1, 3, 2)
+
+
+def test_files_without_seat_skipped_but_counted(tmp_path):
+    write_run(tmp_path, "RUN.md", ["# Run log", "No records here leads=9 real=9"])
+    write_run(tmp_path, "RUN-empty.md", [])
+    data = as_json(run([tmp_path, "--json"], tmp_path=tmp_path))
+    assert data["files_read"] == 2
+    assert data["unreadable"] == 0
+    assert data["rows"] == []
+    assert data["totals"]["launches"] == 0
+
+
+def test_invalid_utf8_bytes_replaced_on_record_line(tmp_path):
+    d = tmp_path / ".fabstra"
+    d.mkdir()
+    (d / "RUN.md").write_bytes(
+        b"seat=helium mode=quick note=\xff\xfe ok leads=4 real=3\n"
+        b"\xffseat=gemini mode=plan leads=9 real=9\n"
+    )
+    data = as_json(run([tmp_path, "--json"], tmp_path=tmp_path))
+    assert data["files_read"] == 1
+    assert data["unreadable"] == 0
+    assert data["totals"]["launches"] == 1
+    quick = row(data, "helium", "quick")
+    assert (quick["scored"], quick["leads"], quick["real"]) == (1, 4, 3)
+
+
+def test_help_description_mentions_helium(tmp_path):
+    res = run(["--help"], tmp_path=tmp_path)
+    assert res.returncode == 0, res.stderr
+    normalized = " ".join(res.stdout.split())
+    assert "Total Gemini/Helium/Hydrogen leads and real counts from FabStra RUN.md files." in normalized
+
+
+def test_windows_filename_aliases_dedupe_identically(tmp_path):
+    if os.name != "nt":
+        return
+    mod = _load_module()
+    run_file = write_run(tmp_path, "RUN.md", ["seat=helium mode=quick ok leads=2 real=1"])
+    alias_dot = mod.Path(str(run_file) + ".")
+    alias_space = mod.Path(str(run_file) + " ")
+    alias_ads = mod.Path(str(run_file) + "::$DATA")
+    deduped = mod.dedupe([run_file, alias_dot, alias_space, alias_ads])
+    assert len(deduped) == 1
+    data = as_json(run([tmp_path, alias_dot, "--json"], tmp_path=tmp_path))
+    assert data["files_read"] == 1
+    assert data["totals"]["leads"] == 2 and data["totals"]["real"] == 1
+
+
+def test_unreadable_file_counted_on_bytes_fast_path(tmp_path, monkeypatch):
+    mod = _load_module()
+    good = write_run(tmp_path, "RUN.md", ["seat=helium mode=quick ok leads=3 real=2"])
+    bad = write_run(tmp_path, "RUN-locked.md", ["seat=helium mode=quick ok leads=9 real=9"])
+    orig_read_bytes = mod.Path.read_bytes
+
+    def guarded(self, *args, **kwargs):
+        if self == bad:
+            raise PermissionError("locked")
+        return orig_read_bytes(self, *args, **kwargs)
+
+    monkeypatch.setattr(mod.Path, "read_bytes", guarded)
+    data = mod.tally([good, bad])
+    assert data["files_read"] == 1
+    assert data["unreadable"] == 1
+    assert data["totals"]["leads"] == 3 and data["totals"]["real"] == 2

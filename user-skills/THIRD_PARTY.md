@@ -17,6 +17,11 @@ The repo's CC BY 4.0 licence covers the original skills only. Each vendored skil
 | doctor-plus | https://github.com/robonuggets/doctor-plus | CC BY 4.0 | RoboNuggets | yes - see ATTRIBUTION.md |
 | agents/automation-governance-architect.md | https://github.com/msitarzewski/agency-agents (specialized/automation-governance-architect.md) | MIT | Copyright (c) 2025 AgentLand Contributors | yes - lightly edited |
 | agents/engineering-frontend-developer.md | https://github.com/msitarzewski/agency-agents (engineering/engineering-frontend-developer.md) | MIT | Copyright (c) 2025 AgentLand Contributors | yes - heavily rewritten |
-| brief, bro, careful, design-pass, speed-pass, triage | none - original work in this repo | CC BY 4.0 (repo LICENSE) | JC / gojc31 | n/a |
+| blast-radius, reframe | https://github.com/backnotprop/pstack (skills/ @ 9dd340887a04) | MIT | Copyright (c) pstack authors | yes - blast-radius local adaptation section; see SOURCE.md |
+| anatomy | https://github.com/nicobaier/anatomy (upstream skill package) | MIT | Copyright (c) 2026 Ryan | no - keeps upstream LICENSE |
+| cinetic-studio | https://github.com/Leonxlnx/cinetic | MIT | Copyright (c) 2026 Leonxlnx | yes - house rules header in SKILL.md; keeps upstream LICENSE.txt |
+| inspicado | https://github.com/inspicado/skills | MIT | Copyright (c) 2026 Inspicado contributors | no - MCP skill wrapper |
+| taste-copywriting | https://github.com/Leonxlnx/taste-skill | MIT | Copyright (c) 2026 Leonxlnx | no - keeps upstream LICENSE |
+| ab-vote, auto-orchestrate, brief, bro, careful, create-verification-skill, design-pass, fde-agent-delivery, flight-deck, harden, match-reference, maxout, nano-banana-parallax, nanolize, recall, speed-pass, triage, unhobble, video-notes, web-read, why, zoom-out | none - original work in this repo | CC BY 4.0 (repo LICENSE) | JC / gojc31 | n/a |
 
 Licence texts were fetched from each upstream repo with `gh api repos/<owner>/<repo>/contents/LICENSE` and are kept in `_licenses/` so the export runs offline.

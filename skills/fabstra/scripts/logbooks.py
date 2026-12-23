@@ -4,8 +4,10 @@
 Usage: python logbooks.py [folder]      (default: the current directory)
 
 Prints one line per logbook (.fabstra/RUN.md and .fabstra/RUN-<slug>.md; timestamp-named
-archives are skipped), tab-separated: state, file, title, detail. Last line:
-`this-session: <id> pid=<pid>` - this run copies it onto its `owner:` line verbatim.
+archives are skipped), tab-separated: state, file, title, detail. Then two lines with no tab:
+`old-after: <n> days` - the threshold of the `old` state (the run-handoff hook's `staleDays`
+setting, 21 when unset) - and last `this-session: <id> pid=<pid>`, which this run copies onto
+its `owner:` line verbatim.
 
 States (phases.md, "The run logbook"):
   live        owner process (pid=, else session id) is open -> leave it alone
@@ -15,7 +17,7 @@ States (phases.md, "The run logbook"):
   unfinished  owner gone, or nobody else open here     -> mention; ask only if the brief is about it
   parked      status: parked (or legacy Handoff)       -> mention; ask only if the brief is about it
   done        finished                                 -> nothing to ask
-  old         unfinished but untouched 21+ days        -> ignore unless the user names it
+  old         untouched for more than `old-after` days -> ignore unless the user names it
 
 Open sessions come from ~/.claude/sessions/<pid>.json (the registry Claude Code keeps for
 open sessions); an entry whose process has exited, or untouched for 7 days, is ignored.
@@ -171,11 +173,13 @@ def main() -> int:
     if logdir.is_dir():
         files = [p for p in sorted(logdir.iterdir()) if p.is_file() and (p.name == "RUN.md" or SLUG_LOG.match(p.name))]
     sessions = open_sessions() if files else []
+    old_seconds = stale_seconds()
     for p in files:
-        state, title, detail = classify(p, norm(str(folder)), me, my_pid, sessions, stale_seconds())
+        state, title, detail = classify(p, norm(str(folder)), me, my_pid, sessions, old_seconds)
         print(f"{state}\t.fabstra/{p.name}\t{title}\t{detail}")
     if not files:
         print("none\t-\t-\tno logbook in this folder")
+    print(f"old-after: {old_seconds / 86400:g} days")
     print(f"this-session: {me or 'unknown'} pid={my_pid or 'unknown'}")
     return 0
 

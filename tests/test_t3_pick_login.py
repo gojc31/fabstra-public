@@ -2278,3 +2278,35 @@ def test_personal_rows_still_by_email(w, capsys):
     w.usage.append({"slot": "other", "email": "m1@example.test", "5h": 92})
     code, out, _ = w.run(capsys)
     assert code == 3 and ("m1", "near-limit") in refused(out)
+
+
+def test_exclude_rotates_through_all_max_accounts(w, capsys):
+    over(w)
+    w.add("m1", used=10)
+    w.add("m2", used=25)
+    w.add("m3", used=40)
+    code, out, _ = w.run(capsys)
+    assert code == 0 and out["instance"] == "m1"
+    code, out, _ = w.run(capsys, extra=("--exclude", "m1"))
+    assert code == 0 and out["instance"] == "m2" and ("m1", "excluded") in refused(out)
+    code, out, _ = w.run(capsys, extra=("--exclude", "m1, m2"))
+    assert code == 0 and out["instance"] == "m3"
+    code, out, _ = w.run(capsys, extra=("--exclude", "m1,m2,m3"))
+    assert code == 3 and out["instance"] is None
+
+
+def test_exclude_current_triggers_overflow(w, capsys):
+    w.usage.append({"slot": "main", "email": "claudeagent@example.test", "5h": 10})
+    w.add("m1", used=20)
+    code, out, _ = w.run(capsys, extra=("--exclude", "claudeAgent"))
+    assert code == 0 and out["instance"] == "m1"
+    assert out["current_verified"] is True and out["current_reason"] == "excluded"
+
+
+def test_exclude_combines_with_only(w, capsys):
+    over(w)
+    w.add("m1", used=10)
+    w.add("m2", used=20)
+    w.add("m3", used=30)
+    code, out, _ = w.run(capsys, extra=("--only", "m1,m2", "--exclude", "m1"))
+    assert code == 0 and out["instance"] == "m2"

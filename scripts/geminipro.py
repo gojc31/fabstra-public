@@ -80,7 +80,12 @@ Env: GEMINIPRO_ACCOUNT (the Google account the signed-in Gemini session must be;
   on PATH), GEMINIPRO_API_TIMEOUT (s per attempt, default 300; a non-number is exit 64),
   GEMINIPRO_NEON_THINKING (gemini-neon launches only: generation_config.thinking_level, one of
   low | medium | high | xhigh, case-insensitive, default medium; anything else is exit 64
-  before any admission; not read for other models or --status).
+  before any admission; not read for other models or --status),
+  GEMINIPRO_HELIUM_THINKING (gemini-helium launches in API primary mode, or legacy backup
+  runs targeting gemini-helium: optional generation_config.thinking_level, one of minimal |
+  low | medium | high | xhigh, case-insensitive; unset/empty omits generation_config;
+  anything else is exit 64 before any admission without echoing the value; not read for
+  other models or --status).
   Legacy backup only: GEMINIPRO_API_BACKUP (`0` turns it off; default on),
   GEMINIPRO_API_MODEL (default gemini-4-hydrogen; API primary uses the API_MODELS table; a
   Neon value - gemini-neon or gemini-4-neon, any case - is exit 64 in the legacy mode).
@@ -182,8 +187,9 @@ API directly.
   since 2026-11-19; gemini-carbon is the spare: --model gemini-carbon /
   GEMINIPRO_MODEL=gemini-carbon is the rollback), matched
   case-insensitively in API_MODELS: gemini-carbon -> gemini-4-carbon, gemini-neon and its API
-  id gemini-4-neon -> gemini-4-neon (both spellings get every Neon rule), gemini-4-hydrogen ->
-  gemini-4-hydrogen. Any other model never goes to the API (app path only).
+  id gemini-4-neon -> gemini-4-neon (both spellings get every Neon rule), helium, gemini-helium
+  and gemini-4-helium -> gemini-helium, gemini-4-hydrogen -> gemini-4-hydrogen. Any other model
+  never goes to the API (app path only).
 - Neon is API-only by default (2026-11-19; the app then had no Neon slug): a gemini-neon launch
   enters the app path only with GEMINIPRO_NEON_APP=1 (2026-12-01: the app offers gemini-neon;
   either spelling picks the app model gemini-neon, no thinking level; 0 or unset = API-only,
@@ -227,7 +233,8 @@ API directly.
   admitted job goes to the app path.
 - Call: body.json {"input": <brief>, "model": <API model>, "stream": false, "store": false} -
   for gemini-4-neon plus "generation_config": {"thinking_level": <GEMINIPRO_NEON_THINKING>};
-  the other bodies carry no generation_config - in
+  for gemini-helium plus "generation_config": {"thinking_level": <GEMINIPRO_HELIUM_THINKING>}
+  only when GEMINIPRO_HELIUM_THINKING is set; the other bodies carry no generation_config - in
   a new empty directory under geminipro.d/, `<cli> generate --output-format json --body
   @body.json --no-retries`, no shell, stdin DEVNULL, the environment inherited (the CLI reads
   the key; it is never in argv or the body), timeout min(GEMINIPRO_API_TIMEOUT, time left -
@@ -532,7 +539,9 @@ KILL_WAIT = 12        # the backstop waits this long for its verified tree step;
 # the requested model (an app slug or an API id, matched case-insensitively) -> the API model id;
 # a model not in this table never goes to the API (app path only)
 API_MODELS = {"gemini-carbon": "gemini-4-carbon", "gemini-neon": "gemini-4-neon",
-              "gemini-4-neon": "gemini-4-neon", "gemini-4-hydrogen": "gemini-4-hydrogen"}
+              "gemini-4-neon": "gemini-4-neon", "helium": "gemini-helium",
+              "gemini-helium": "gemini-helium", "gemini-4-helium": "gemini-helium",
+              "gemini-4-hydrogen": "gemini-4-hydrogen"}
 # Gemini 4 Neon (2026-11-19): API-only unless GEMINIPRO_NEON_APP=1 (below; module docstring, "API primary")
 API_NEON = "gemini-4-neon"
 NEON_RELAUNCH = "relaunch with --model gemini-carbon"
@@ -545,10 +554,16 @@ NEON_APP_ENV, NEON_APP_MODEL = "GEMINIPRO_NEON_APP", "gemini-neon"
 # Google's default is high, this wrapper's is medium - proven live through the guarded CLI)
 NEON_THINKING_LEVELS = ("low", "medium", "high", "xhigh")
 NEON_THINKING_DEFAULT = "medium"
+# generation_config.thinking_level for gemini-helium (GEMINIPRO_HELIUM_THINKING), optional:
+# unset/empty leaves generation_config out of the request body byte-for-byte
+API_HELIUM = "gemini-helium"
+HELIUM_THINKING_LEVELS = ("minimal", "low", "medium", "high", "xhigh")
 API_DAY_CEILING = 40  # GEMINIPRO_API_DAY_CEILING default: CLI attempts per local day, 0 = API off
 API_LEDGER_SUFFIX = "-api-day.jsonl"  # the reservation ledger, next to the usage log
 API_REJECT_STATUS = frozenset((400, 401, 403, 404, 429))  # proven rejections: the app may follow
 API_PAYMENT_STATUS, API_PAYMENT_CODE = 402, "payment_required"  # prepay depleted (api_rejection)
+API_FALLBACK_VAR = "GEMINI_CREDITS_ULTRA_API"  # optional secondary key in env or ~/.claude-credits/secrets.env
+API_FALLBACK_STATUS = frozenset((402, 429))  # quota / rate-limit / depleted prepay: try fallback key once
 # The error types of an API refusal before generation (FIX-4 N1), from gemini-api v0.4.4
 # internal/output/classify.go: classifyHTTPStatus (401 authentication_error, 403
 # authorization_error, 404 not_found, 400 validation_error, 429 rate_limit_error) and the reason
@@ -1558,6 +1573,41 @@ class ApiRejected(Exception):
     app fallback may follow. `state` is the api_attempt value the fallback reports."""
     state = "failed"
 
+    def __init__(self, message="", *, status=None):
+        super().__init__(message)
+        self.status = status
+
+
+def _load_ultra_fallback_key(env):
+    """Load GEMINI_CREDITS_ULTRA_API from env (explicit override wins, even empty to disable) or
+    from secrets.env under CLAUDE_CREDITS_DIR / USERPROFILE / HOME in `env`. Never falls back to
+    os.environ or expanduser when `env` omits them, so offline tests stay isolated from real keys."""
+    if API_FALLBACK_VAR in env:
+        val = env.get(API_FALLBACK_VAR)
+        return val if isinstance(val, str) else None
+    cdir = env.get("CLAUDE_CREDITS_DIR")
+    if not cdir:
+        home = env.get("USERPROFILE") or env.get("HOME")
+        if not home:
+            return None
+        cdir = os.path.join(home, ".claude-credits")
+    path = os.path.join(cdir, "secrets.env")
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for raw in f:
+                ln = raw.strip()
+                if not ln or ln.startswith("#") or "=" not in ln:
+                    continue
+                name, val = ln.split("=", 1)
+                if name.strip() == API_FALLBACK_VAR:
+                    val = val.strip()
+                    if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                        val = val[1:-1]
+                    return val
+    except OSError:
+        return None
+    return None
+
 
 class ApiNotStarted(ApiRejected):
     """API primary: the CLI vanished between lookup and spawn (Popen's own FileNotFoundError,
@@ -1582,9 +1632,10 @@ def _unspawned(exc):
 
 
 def api_body(text, model, thinking=None):
-    """The request body file's bytes: UTF-8 JSON of exactly the gate-passed text. thinking (the
-    gemini-4-neon launch only): "generation_config": {"thinking_level": thinking} is added;
-    without it the body is byte-for-byte the Carbon / Hydrogen body."""
+    """The request body file's bytes: UTF-8 JSON of exactly the gate-passed text. thinking
+    (gemini-4-neon via GEMINIPRO_NEON_THINKING, or gemini-helium via GEMINIPRO_HELIUM_THINKING
+    when set): "generation_config": {"thinking_level": thinking} is added; when None the body
+    omits generation_config byte-for-byte."""
     body = {"input": text, "model": model, "stream": False, "store": False}
     if thinking is not None:
         body["generation_config"] = {"thinking_level": thinking}
@@ -2119,14 +2170,22 @@ def fmt_pct(v):
 
 class Wrapper:
     def __init__(self, argv, env):
-        # the API key is a secret from the first line on: before argument parsing and before
-        # any output, in every mode (a value under SECRET_MIN is not a key: not registered)
+        # the API keys (primary + optional ultra fallback) are secrets from the first line on:
+        # before argument parsing and before any output, in every mode (under SECRET_MIN: ignored)
         key = env.get("GEMINI_API_KEY")
-        self.api_keys = ()          # the registered key spellings (raw, stripped)
-        if isinstance(key, str) and len(key) >= SECRET_MIN:
-            remember_secret(key)
-            remember_secret(key.strip())
-            self.api_keys = tuple(v for v in {key, key.strip()} if len(v) >= SECRET_MIN)
+        fb_key = _load_ultra_fallback_key(env)
+        keys = []
+        for cand in (key, fb_key):
+            if isinstance(cand, str) and len(cand) >= SECRET_MIN:
+                remember_secret(cand)
+                remember_secret(cand.strip())
+                for v in (cand, cand.strip()):
+                    if len(v) >= SECRET_MIN and v not in keys:
+                        keys.append(v)
+        self.api_keys = tuple(keys)          # the registered key spellings (raw, stripped)
+        self.fallback_api_key = (
+            fb_key.strip() if isinstance(fb_key, str) and len(fb_key.strip()) >= SECRET_MIN else None
+        )
         self.argv, self.env = list(argv), env
         self.t0 = time.monotonic()
         try:  # the one deadline; config() validates the value (exit 64 if malformed)
@@ -2175,6 +2234,8 @@ class Wrapper:
         self.neon = False           # config(): the requested model maps to gemini-4-neon (API-only unless neon_app)
         self.neon_thinking = NEON_THINKING_DEFAULT  # config(): GEMINIPRO_NEON_THINKING
         self.neon_app = False       # config(): GEMINIPRO_NEON_APP=1 lets Neon enter the app path
+        self.helium = False         # config(): the launch targets gemini-helium
+        self.helium_thinking = None  # config(): optional GEMINIPRO_HELIUM_THINKING
 
     # ---- config -----------------------------------------------------------------
     def parse_args(self):
@@ -2275,6 +2336,17 @@ class Wrapper:
                 raise Exit(64, "usage_error", "GEMINIPRO_NEON_THINKING must be one of %s"
                            % ", ".join(NEON_THINKING_LEVELS))
             self.neon_thinking = level
+        if not self.status_mode:
+            target = self.model if self.primary_mode else self.api_model
+            self.helium = API_MODELS.get((target or "").strip().lower()) == API_HELIUM
+            if self.helium:  # read only for a Helium target (other models unchanged)
+                if not self.primary_mode:
+                    self.api_model = API_HELIUM
+                level = (e.get("GEMINIPRO_HELIUM_THINKING") or "").strip().lower()
+                if level and level not in HELIUM_THINKING_LEVELS:  # the value is never echoed
+                    raise Exit(64, "usage_error", "GEMINIPRO_HELIUM_THINKING must be one of %s"
+                               % ", ".join(HELIUM_THINKING_LEVELS))
+                self.helium_thinking = level or None
         neon_app = (e.get(NEON_APP_ENV) or "").strip()
         if neon_app not in ("", "0", "1"):
             raise Exit(64, "usage_error", "%s must be 0 or 1" % NEON_APP_ENV)
@@ -2814,8 +2886,9 @@ class Wrapper:
         and set backup ok - all before any cleanup; the caller removes the directory."""
         argv = api_argv(cli)
         self.api_dir = tempfile.mkdtemp(prefix="api-", dir=self.state_dir)
+        thinking = self.helium_thinking if self.model == API_HELIUM else None
         with open(os.path.join(self.api_dir, API_BODY), "wb") as f:
-            f.write(api_body(prompt, self.model))
+            f.write(api_body(prompt, self.model, thinking))
         log("API backup: the app path ended with exit %d; sending the brief (%d chars) to %s "
             "through %s." % (self.primary.code, len(prompt), self.model, API_CLI_NAME))
         attempt = 0
@@ -2935,11 +3008,49 @@ class Wrapper:
             self.via, self.model = "app", requested
             refuse(5, "deadline", "not_run", "the total deadline left no time for the API attempt")
         try:
+            thinking = (self.neon_thinking if api_model == API_NEON
+                        else (self.helium_thinking if api_model == API_HELIUM else None))
             try:
-                self.api_primary_call(cli, prompt, api_model, timeout,  # the answer held first
-                                      self.neon_thinking if api_model == API_NEON else None)
+                self.api_primary_call(cli, prompt, api_model, timeout, thinking)  # the answer held first
             except ApiRejected as exc:
                 self.api_started = False  # proven: nothing answered, nothing outstanding
+                primary_key = (self.env.get("GEMINI_API_KEY") or "").strip()
+                fb_key = self.fallback_api_key
+                if (exc.status in API_FALLBACK_STATUS
+                        and fb_key is not None and fb_key != primary_key):
+                    self.housekeeping(self.remove_api_dir)
+                    fb_timeout = min(self.api_timeout, self.left() - API_MARGIN)
+                    if fb_timeout <= 0:
+                        self.via, self.model = "app", requested
+                        return fallback(exc.state, "%s (no time left for %s fallback)"
+                                        % (exc, API_FALLBACK_VAR))
+                    try:
+                        fb_status, fb_used = self.api_reserve(api_model, "primary-fallback")
+                    except lanew_log.LedgerDamaged as led_exc:
+                        self.via, self.model = "app", requested
+                        refuse(3, "log_failure", "skipped", str(led_exc))
+                    except Exception as led_exc:
+                        fb_status, fb_used = "log_error", None
+                        log("API day reservation (fallback) raised %s." % fmt_exc(led_exc)[:200])
+                    if fb_status == "refused":
+                        self.via, self.model = "app", requested
+                        return fallback(exc.state, "%s (%s)" % (exc, self.ceiling_text(fb_used)))
+                    if fb_status != "reserved":
+                        self.via, self.model = "app", requested
+                        refuse(3, "log_failure", "skipped", "the API day reservation could not be "
+                               "written for fallback (day count unknown)")
+                    log("API primary rejected (%s); retrying once with %s fallback key."
+                        % (scrub(str(exc))[:160], API_FALLBACK_VAR))
+                    self.trigger["api_key_fallback"] = "ultra_credits"
+                    try:
+                        self.api_primary_call(cli, prompt, api_model, fb_timeout, thinking,
+                                              key_override=fb_key)
+                        return
+                    except ApiRejected as fb_exc:
+                        self.api_started = False
+                        self.via, self.model = "app", requested
+                        return fallback(fb_exc.state, "primary: %s; ultra fallback: %s"
+                                        % (exc, fb_exc))
                 self.via, self.model = "app", requested
                 return fallback(exc.state, str(exc))
         finally:
@@ -2955,9 +3066,9 @@ class Wrapper:
         return Exit(6, "outcome_unknown", "API attempt outcome unknown (%s) - not resent, not "
                     "sent to the app" % msg)
 
-    def api_primary_call(self, cli, prompt, api_model, timeout, thinking=None):
+    def api_primary_call(self, cli, prompt, api_model, timeout, thinking=None, key_override=None):
         """ONE CLI attempt (no wrapper retry; the CLI's own retries off: --no-retries): body.json
-        in a new empty directory under the state dir (thinking: gemini-4-neon's
+        in a new empty directory under the state dir (thinking: gemini-4-neon's or gemini-helium's
         generation_config.thinking_level, else no generation_config), the CLI run there; judged
         by api_judge (the caller removes the directory). Popen's own FileNotFoundError (the CLI
         vanished after the lookup) is ApiNotStarted; any other error once the child may have
@@ -2966,11 +3077,14 @@ class Wrapper:
         self.api_dir = tempfile.mkdtemp(prefix="api-", dir=self.state_dir)
         with open(os.path.join(self.api_dir, API_BODY), "wb") as f:
             f.write(api_body(prompt, api_model, thinking))
-        log("API primary: sending the brief (%d chars) to %s through %s (one attempt)."
-            % (len(prompt), api_model, API_CLI_NAME))
+        log("API primary%s: sending the brief (%d chars) to %s through %s (one attempt)."
+            % (" (ultra fallback)" if key_override else "", len(prompt), api_model, API_CLI_NAME))
+        child_env = dict(self.env)
+        if key_override is not None:
+            child_env["GEMINI_API_KEY"] = key_override
         self.api_started = True
         try:
-            proc = _run_api(argv, cwd=self.api_dir, env=dict(self.env), timeout=timeout,
+            proc = _run_api(argv, cwd=self.api_dir, env=child_env, timeout=timeout,
                             stdin=subprocess.DEVNULL, holder=self.api_holder)
         except subprocess.TimeoutExpired:
             raise self.api_unknown("the CLI did not answer within %.0fs (killed)" % timeout)
@@ -3035,8 +3149,9 @@ class Wrapper:
         if out:  # anything on stdout: answer content may have been produced before the failure
             raise self.api_unknown("the CLI wrote output before it failed - %s"
                                    % api_error_summary(rc, err))
-        if api_rejection(api_envelope(err), rc):
-            raise ApiRejected(api_error_summary(rc, err))
+        env_err = api_envelope(err)
+        if api_rejection(env_err, rc):
+            raise ApiRejected(api_error_summary(rc, err), status=_int(env_err.get("status_code")))
         raise self.api_unknown(api_error_summary(rc, err))
 
     def publish_api_answer(self, text, shown, api_model, stderr_warning=False):

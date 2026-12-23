@@ -5,10 +5,11 @@ The file is `.design-pass/log.md` at the project root. It is append-only: one li
 One line, pipe-separated, in this field order:
 
 ```
-date | project | scope | INHERIT/OPEN | inspo calls (n) and total result KB | slugs | screenshot paths | gates failed at review (numbers) | rework rounds | design-pass version | hallmark commit | inspo-mcp version
+date | project | scope | INHERIT/OPEN | inspo calls (n) and total result KB | slugs | screenshot paths | gates failed at review (numbers) | rework rounds | design-pass version | hallmark commit | inspo-mcp version | model
 ```
 
 Field notes:
+- **model** (optional tail field, added 2026-12-06) - model that authored the `design-pass` block (e.g. `gemini-4-neon`, `claude-fable-5-2`, `claude-opus-5-5`) for comparing pass quality across seats.
 
 - **date** - `YYYY-MM-DD`, the day the build passed review.
 - **project** - the project folder name. On a CLIENT pass it is the folder name as given.

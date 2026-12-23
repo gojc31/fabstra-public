@@ -1,0 +1,2 @@
+Job: build the feature described in brief.md, following docs/CONVENTIONS.md. It is finished when every rule in the brief holds, `python -m pytest -q` passes and the new behaviour has tests. Do not edit the existing tests.
+Reply with one line when done.

@@ -1,133 +1,152 @@
 # Gates
 
-Sources: frontend-design is the Anthropic `frontend-design` plugin skill [FD]; the gate numbers are Hallmark's 58-gate slop test, MIT, Together AI, vendored at commit 13ac0ec7e148 [HM gate N]; the craft-floor checks are impeccable's [IMP]; the three default-style gates below are Anthropic, "Getting the most out of Opus 5.5" (2026-09-22) [AO55]; the motion-feel gates are Emil Kowalski's skills, MIT, commit 2d22863, as distilled in impeccable's `reference/motion-craft.md` [EMIL]. The dashboard-screen gates are taste-skill's `references/app-screens.md` (Leonxlnx/taste-skill, MIT, commit 6010f91a9935, read 2026-10-21; distilled from 23 real product screens) [TS]. The copy-and-detail gates marked [JC] are JC's house rules, adopted 2026-10-23. The gates marked [US] are adapted from unslop by Damir Sokolovsky (github.com/heydamir/unslop, CC BY 4.0, creativecommons.org/licenses/by/4.0, commit a6f121e, read 2026-11-05; reworded and changed for design-pass). The gates marked [CL] restate ideas from Charles Liu's reels "20 AI Design Slop Indicators" (Facebook, 2026-11-03) and "unslop" (Facebook reel 1013448018474077, read 2026-11-08) in our own words. The gates marked [EK] restate rules from Elia Kuratli's article "Unslop your UI: how I design with AI without it looking like AI" (X, 2026-11-23, x.com/eliakuratli/status/2124850779639181567) in our own words. The gates marked [PS] restate rules from Google's experimental `gemini-frontend-design` skill (github.com/google-gemini/demolab, Apache-2.0, commit cd0c1f8540c0, read 2026-11-24; announced by Philipp Schmid on X, x.com/_philschmid/status/2125206633722601572) in our own words.
+Source tags: [FD] frontend-design, [HM] Hallmark, [IMP] impeccable, [AO55] Anthropic, [EMIL] Emil Kowalski, [TS] taste-skill (2026-10), [TS26] TasteSkill v2.6 (`look.mjs` / `taste-copywriting`), [US] unslop (Damir Sokolovsky, CC BY 4.0), [CL] Charles Liu, [EK] Elia Kuratli, [PS] `gemini-frontend-design`, [JC] JC house rules. Credits: [sources.md](sources.md).
 
-Checks are pass/fail on the BUILT result. The reviewer runs them, not the planner. A check that does not apply is written `N/A` with its number, never skipped silently.
+Pass/fail checks on the **BUILT** result (run by reviewer, never planner). Keep original gate numbers; mark inapplicable gates `N/A` with their number (never drop or renumber).
 
-On a build that uses affectUI, the affectUI audit (`/affectui-audit` and `/affectui-break`, run in the project after the build) runs beside these gates, not instead of them: every gate below still passes or fails on its own.
+**How to run:** Run **Part A (Automated)** first (`look.mjs` + `motion-diff.py`). Fix every automated failure before reviewing **Part B (Reviewer Craft)** by visual inspection (`overview.jpg` / `story.jpg` / `browser-harness`) and diff read.
 
-Take the scope's subset into the blueprint block: PAGE takes every group; SCREEN drops nothing but reads Structure as the screen's layout rather than a landing rhythm; COMPONENT takes Type, Colour, Copy, States, Responsive, Motion, plus gates 6a-6f and 6h-6j; EXISTING: Type, Colour, Copy, States, Responsive, Motion, Chrome, plus gates 6e, 6f and 6h-6j; the rest of Structure only where the change adds a section; mark the rest N/A; Charts applies only when the surface carries data marks. Dashboard screens applies to a SCREEN or EXISTING pass on an app screen (dashboard, admin, analytics, settings, inbox, wallet) only where the project has no established look: a brand guide, DESIGN.md or INHERIT pass outranks every gate in it, and where they disagree the gate is `N/A (brand)`.
+**Scope subsets:** PAGE = all groups; SCREEN = all groups (Structure = screen layout); COMPONENT = Type, Colour, Copy, States, Responsive, Motion + `6a–6f`, `6h–6j`; EXISTING = Type, Colour, Copy, States, Responsive, Motion, Chrome + `6e`, `6f`, `6h–6j` (other Structure only for added sections); Charts = only when data marks exist; Dashboard screens = SCREEN/EXISTING app screens with no established look (brand guide/`DESIGN.md`/INHERIT outranks -> `N/A (brand)`).
 
-## Structure
+---
 
-1. The page shape is the macrostructure named in Direction, not hero then three cards then CTA then footer. [HM gate 8]
-1a. A PAGE opens to fit its format: a news front, blog, docs, directory, tool or CV opens straight into its content with no hero banner. A page that earns a hero (brand, product, store, event, portfolio, long-form story) keeps at most 25 words of supporting copy, one primary action, and no stat or spec strip along its bottom. A product hero (app, software, device) shows the product itself, its real UI, a filled-in entry or a working demo state, inside the first viewport at 1280 and 768, and starting inside the first screen at 375; a headline column beside that product is fine. What fails is a 50/50 split of a text column beside decorative media (illustration, abstract shape, mood art) that shows nothing of the product, or a hero that pushes the product below the first viewport. Other heroes give the headline and lead visual the full width, centre or depth of the viewport. N/A on other scopes. [PS]
-2. No card is nested inside another card, and identical cards are not the surface's only structural device. [HM gate 4] [IMP]
-3. No eyebrow, kicker, or category label sits above a heading; the heading carries its own weight. [FD] [IMP]
-3a. No decorative, non-interactive badge, chip or category tag of any shape (capsule or bordered box) sits above a heading, over an image or inside a card; that metadata is plain type. Capsule and bordered shapes are kept for controls and for real status cells in data tables. [PS]
-4. Numbered markers (01 / 02 / 03) appear only where the content is a real sequence. [FD]
-4a. No fake telemetry: no decorative "LIVE" dot, "SCROLL" cue or rotated edge text. A live indicator appears only on data that really updates. [PS]
-5. Nav and footer are not the AI defaults: a wordmark-left, inline-links, button-right nav over a hairline, or a four-link-column footer with a social row and a hairline. [HM gates 42, 43]
-5a. Buttons are not fully pill-shaped (rounded to a stadium curve) as a default shape; a rounded corner radius is a Direction choice, named as such. [AO55]
-6. Sections are separated by a decided device - a rule, a colour shift, real block space - not by identical gaps alone. [HM gate 9]
-6a. Nested rounded areas are concentric: an inner element's corner radius equals the outer radius minus the padding between them (square once the padding reaches the outer radius). Icons, glyphs and labels align optically - an icon sits on the text's visual centre, a heading's left edge lines up with the body text under it. [JC]
-6b. Dithered and ASCII-art imagery is not a default look; it is a Direction choice, named as such. [CL]
-6c. A diagram carries only what the reader needs to follow it; detail added for texture fails. [CL]
-6d. Metadata tag rows and coloured rounded icon tiles each do a job (filter, status, a real distinction); decorative ones fail. [CL]
-6e. Spacing does the grouping: items that belong together sit visibly closer to each other than to the next group, so each group reads as one without a box or a divider. [CL]
-6f. Icons come from one set, in one style (outline or filled, never mixed), at one stroke weight and one size per context. [CL]
-6g. A PAGE for a product shows the real product - a screenshot, a live embed or working UI - in or just below the first viewport; an abstract illustration or stock image standing in for it fails. N/A on other scopes. [CL]
-6h. Shadows go only on things that float - menus, popovers, dialogs, toasts, drag ghosts; resting cards, panels and buttons use a 1px line or a tone step. No glow, halo or coloured shadow anywhere, and no gradient fill on a background, card or button unless Direction names it. [EK]
-6i. Icons do not sit beside every label, heading or list item by default; an icon appears where it speeds recognition (a status, a toolbar control, a file type). No icon sits in a tinted rounded or circular box unless gate 6d's job test passes. [EK]
-6j. AI default flourishes fail unless Direction names them: an avatar stack that fans out on hover, a coloured bar on the left edge of a selected row (selection is a neutral fill or a text-colour change), a green check in a circle on every status, a stand-in logo drawn as a letter in a rounded square. [EK]
-6k. A marketing or content section carries one primary button at most, with no automatic second ghost button or underlined link beside it unless the flow has two distinct actions. Choosing a mode, size, filter or setting uses a non-button control (a segmented toggle, tabs, radios, a switch, a select), not a row of separate bordered buttons. [PS]
-6l. No image is a guessed external URL or a machine-local path: imagery is generated into the project, drawn (inline SVG, CSS, canvas), or supplied by the brief, one distinct image per item, sized to its container's aspect ratio. [PS]
+## Part A — Automated Gates (`look.mjs` & `motion-diff.py`)
 
-## Type
+Verify these mechanically first (`node "D:\jc-ui-kit\vendor\taste-skill-v2.6\scripts\look.mjs" <target> --kind <kind>` for unauthenticated localhost/HTML, `browser-harness` + `web-checks` for authenticated pages, `motion-diff.py` for sourced components).
 
-7. Prose measure never exceeds 75ch at any width; at 768 and 1280 body prose reaches 60-75ch; at 375 it fills the available inline width minus gutters. [FD] [IMP]
-8. No italic anywhere in the interface - headings, body, labels, captions, quotes or emphasis; emphasis comes from weight or colour, and only where gate 9 allows. [HM gate 38a] [JC]
-9. No single word or phrase in a headline is accented by italic, bold, or a different colour. [FD]
-10. Three font families at most, each with a named role. [HM gate 37]
-10a. Monospace type is not used for labels, eyebrows, or UI chrome as a default, unless the content itself is code or data. [AO55]
-10b. A PAGE uses two font families at most, with `tabular-nums` on the body face instead of a third monospace face for prices, timers and counts (a code, docs or terminal product excepted); below the hero, body text uses three sizes at most (the hero `<h1>` and the nav wordmark excepted); no text below 13px sits in the first viewport. SCREEN and COMPONENT keep gates 10 and 11a. [PS]
-11. Display type steps clearly above body in scale and weight, and every headline wraps inside its container at 375. [HM gate 51] [IMP]
-11a. A surface uses four font sizes at most, three where the content allows, and none below 12px; further hierarchy comes from weight, colour and spacing. An overlay (drawer, dialog, popover) counts as its own surface. [JC]
-11aa. A surface uses two font weights, regular and medium, by default; a third (semibold or bold) appears only where Direction names it. Every size and weight comes from the block's one type scale, so no stray size (a 19px semibold heading) appears. [EK]
-11b. Instrument Serif is not a default face; using it is a Direction choice, named as such. [CL]
-11c. Labels, table headers and captions are sentence case; uppercase tracked labels appear only where Direction names them. [US]
-11d. Headlines and subheads set `text-wrap: balance` and body prose `text-wrap: pretty`; no headline ends on a single-word line at 375, 768 or 1280. [CL]
-11e. Numbers that change in place or line up in a column - counters, prices, timers, totals, stats - set `font-variant-numeric: tabular-nums`. Gate 44 still governs tables. [CL]
-11f. Body paragraphs and body lists share one size: no oversized lead paragraph above smaller ones, and no list shrunk to caption size. [PS]
+### Responsive, Reflow & Layout Breakage (`look.mjs` 1440 / 1024 / 768 / 390 / 320px)
 
-## Colour
+25. Zero horizontal scroll at 320, 375/390, 768, and 1280/1440 (report root cause; never hide by clipping root). [HM gate 34] [TS26]
+25a. Mobile touch feel: inputs >=16px (blocks iOS zoom), full-height shells use `dvh`, sticky bars respect `env(safe-area-inset-*)`, hover styles inside `@media (hover: hover)`, tap targets >=44px (`look.mjs` flags `touch`), and tap highlights cleared where custom press states exist so taps never stick. [EMIL] [TS26]
+26. No button, nav/footer link, tab, or CTA label wraps to two lines at 375/390, 768, and 1280/1440. [HM gate 49] [TS26]
+27. Image grid tracks use `minmax(0, 1fr)`, never bare `1fr`. [HM gate 50]
+28. First viewport holds headline, lede, and primary action at `1280x800` / `1440x900` without scrolling. [HM gate 44] [TS26]
+28a. Zero CLS on load and interaction (media/async blocks/skeletons reserve final size; clicks/toggles/loading/validation/tabs never shift neighbors). [EMIL]
 
-12. Body text clears 4.5:1, and large text, icons, and focus rings clear 3:1, against their computed background. [HM gate 40]
-13. Interactive text on its own fill keeps >= 4.5:1 in every state, including hover and disabled (disabled may drop to 3:1). [HM gate 41]
-14. No gradient text anywhere, including `background-clip: text`. [HM gate 2] [IMP]
-15. Black is black: a tinted near-black (#0B0B0B, #111) standing in for it is a default, not a choice. [FD]
-15a. Cream or off-white is not the page background as a default; the ground colour is a Direction choice, named as such. [AO55]
-15b. Neither reflex palette is a default: warm beige or cream with rust or terracotta (even when the brief says "artisanal", "craft", "food", "warm" or names a vintage decade), or dark slate with a neon purple glow; the palette is drawn from the subject's real materials, setting and audience and named in Direction. [PS]
-16. Every colour and every `font-family` references a named token; no inline hex, `oklch()`, or font stack. [HM gate 48]
-16a. Surfaces stay neutral; the accent appears only on what is active, selected, focused, or the one primary action, plus Direction's named Moments. [EK]
-16b. Tokens render the same in the production build as in dev: the Verify screenshots of at least one page come from the production build, and a tinted grey or `oklch()` token that shifts hue there (greys turning pink) fails. [EK]
+### Contrast, Readability & Worst-Case Reflow (`look.mjs` + enlarged-font 320px probe)
 
-## Copy
+7. Prose measure <=75ch at all widths; 60–75ch at 768/1280; available width minus gutters at 375/390. [FD] [IMP]
+11. Display type steps clearly above body in scale/weight; headlines wrap cleanly inside container at 320/375/390 without clipping. [HM gate 51] [IMP] [TS26]
+12. Body text >=4.5:1; large text, icons, focus rings >=3:1 against computed background (including text inside UI mockups/windows). [HM gate 40] [TS26]
+13. Interactive text on its own fill >=4.5:1 in every state (disabled may drop to 3:1). [HM gate 41] [TS26]
+23a. Worst-case data holds (`min-width: 0` + truncation/wrapping on long unbroken strings, 0 items, 100+ items, huge numbers, missing optionals, larger browser font at 320px) with no clipping or broken layout. [EMIL] [TS26]
+24. Instant visible focus ring (>=3:1, no fade-in; keyboard access verified via `look.mjs` / `--task`). [HM gate 15] [TS26]
 
-17. Every number, testimonial, logo, and customer count is one the brief supplied, or a marked placeholder. [HM gate 46]
-17a. Every record, field value, status name and named person or action is the brief's own, unrenamed; the action the brief names is the primary control where it appears. [JC]
-18. An action keeps one name through the whole flow: the button that says Publish produces a toast that says Published. [FD]
-19. Controls name what happens ("Save changes", not "Submit"); an error names the problem and the recovery. [FD] [IMP]
-20. No placeholder names (Jane Doe, John Smith) and no startup clichés (Acme, Nexus, Unleash). [HM gate 19]
-21. No `->` or `→` glyph is appended to link or button text. [FD]
-21a. Inline items are separated by layout (a gap, a line break, a column) or plain punctuation (a comma; an en dash in a range); the middle dot `·` never serves as a separator. This governs rendered copy: code comments such as the Hallmark stamp at the top of the stylesheet are exempt, so a Verify grep for `·` searches the markup and the scripts' UI strings, never the stylesheet. [JC]
-21b. Every line of copy does a job the label, heading or control cannot: no sentence that restates them or explains the obvious. Length fits the spot: a label is a few words. No helper, hint, explainer or "source" text under labels, fields, charts or sections; a short note appears only where without it the user would misread a number or make an error (a password rule, a unit, a destructive consequence), and then it is a few words. Words are the audience's own - plain, not chatty, no coined terms. [JC]
-21c. Headlines, subheads, labels, buttons and captions end without a full stop; only copy of several sentences keeps them. A title's full stop passes only where Direction names it. [US]
-21d. A change names what it compares to: `+12% vs last month`, never a bare `+12%`. [US]
-21e. Numbers of one kind share one format across a screen: not `$48,210` beside `$124,860.40`. [US]
-21f. A page or section headline is specific to this product: it names what it does, for whom, or a concrete fact (a number, a named task); a line that would fit any product fails. [CL]
-21g. Generated copy has no filler words ("seamless", "elevate", "reimagined", "unlock"), no stack of adjectives before a noun, and no em dash or spaced en dash; the brief's own text stays verbatim. A heading leads with what the reader gets, not a raw spec ("Light enough to carry all day", not "2.6 kg cabin mass"). [PS]
+### Motion Accessibility & Sourced Parity (`look.mjs` + `motion-diff.py`)
 
-## States
+30. Every transform and keyframe has a `prefers-reduced-motion: reduce` fallback (verified in `look.mjs` 320px reduced-motion pass). [HM gate 27] [TS26]
+31e. Sourced components move 1:1 with upstream: `python -I D:\jc-ui-kit\scripts\motion-diff.py <upstream> <built>` exits 0 (ports may use `--allow-port` with springs sampled into `linear()` and verified against live source); only brand values differ. Imported Astryx/Lenso packages pin exact versions with zero motion overrides and pass their stack's Verify walk / swizzle `motion-diff` per [components-astryx.md](components-astryx.md) and [components-lenso.md](components-lenso.md). Gates 29 & 31–31d apply to fresh motion only. [JC]
 
-22. Every interactive component ships all eight states: default, hover, focus-visible, active, disabled, loading, error, success. [HM gate 26]
-23. Every screen ships its loading, empty, and error states with real copy, not a spinner alone. [IMP]
-24. Focus is visible and instant - a ring at 3:1 or better that does not fade into existence. [HM gate 15]
-24a. An OTP field submits on its last digit, sets `autocomplete="one-time-code"`, and gives feedback for each state (typing, checking, error, success). [CL]
+---
 
-## Responsive
+## Part B — Reviewer Craft Gates (Visual, Copy & Code Inspection)
 
-25. No horizontal scroll at 375, 768, or 1280. A failure is reported with its cause, not hidden by clipping the root. [HM gate 34]
-26. No button label, nav link, footer link, tab label, or CTA wraps to two lines at any of the three widths. [HM gate 49]
-27. Every grid track holding an image is `minmax(0, 1fr)`, never a bare `1fr`. [HM gate 50]
-28. The first viewport holds its essential content - headline, lede, primary action - at 1280x800 without scrolling. [HM gate 44]
+### Structure
 
-## Motion
+1. Page shape matches Direction's named macrostructure (or `style.mjs` deal on `OPEN + PAGE`) — not hero -> 3 cards -> CTA -> footer. [HM gate 8] [TS26]
+1a. PAGE opens to fit its format: news/blog/docs/directory/tool/CV opens straight into content (no hero banner). Earned heroes clear the 3-second test (<=25 words supporting copy, 1 primary action, no bottom stat/spec strip). Product heroes show real UI / working demo inside first viewport at 1280/768 (starting inside first screen at 375) — never a 50/50 split with decorative abstract media or product pushed below the fold. Other heroes give the headline and lead visual full width, centre, or depth of the viewport. N/A on other scopes. [PS] [TS26]
+2. No card nested inside another card; identical cards are not the only structural device. [HM gate 4] [IMP]
+3. No eyebrow, kicker, or category label above a heading; heading carries its own weight. [FD] [IMP]
+3a. No decorative non-interactive badge/chip/tag above a heading, over an image, or inside a card (plain type instead). Capsules/bordered chips are for controls and real table status cells only. [PS]
+4. Numbered markers (`01`/`02`/`03`) only for real sequences. [FD]
+4a. No fake telemetry: no decorative "LIVE" dot, "SCROLL" cue, or rotated edge text; live indicators only on live-updating data. [PS]
+5. Nav and footer avoid AI defaults (wordmark-left/links-mid/button-right over hairline; 4-link-column footer with social row over hairline). [HM gates 42, 43]
+5a. Buttons are not default stadium pills; corner radius is a named Direction choice. [AO55]
+6. Sections separate via a decided device (rule, tone shift, real block space), not identical gaps alone. [HM gate 9]
+6a. Concentric radii: inner radius = outer radius - padding (square once padding >= outer radius). Optical alignment: icons sit on text visual centre; headings align left edge with body below. [JC]
+6b. Dithered / ASCII imagery only when named in Direction. [CL]
+6c. Diagrams carry only what aids comprehension; decorative texture fails. [CL]
+6d. Metadata tag rows and coloured icon tiles each perform a real job (filter, status, distinction); decorative ones fail. [CL]
+6e. Spacing does the grouping (Gestalt proximity, including nesting): OPEN passes use a tokenized 4px-multiple scale (`4/8/12/16/24/32/48/64`); INHERIT passes preserve incumbent spacing tokens (changing an established scale requires JC's approval). On both, inner padding/gaps inside a group stay strictly smaller than parent/outer gaps between groups so each unit reads cleanly without extra boxes or dividers. [CL] [JC]
+6f. Icons come from one set, one style (outline or filled), one stroke weight, one size per context. [CL]
+6g. Product PAGE shows real product UI (screenshot, live embed, working UI) in or just below first viewport — never abstract stock art. N/A on other scopes. [CL]
+6h. Shadows only on floating layers (menus, popovers, dialogs, toasts, drag ghosts); resting surfaces use 1px hairlines or tone steps. No glow, halo, or coloured shadow anywhere; no gradient fill on background, card, or button unless named in Direction. [EK]
+6i. Icons only where they speed recognition (status, toolbar, file type) — never beside every label/heading/list item; no tinted icon boxes unless gate 6d passes. [EK]
+6j. No unnamed AI flourishes: fanning avatar stacks, coloured left-edge selected-row bars (use neutral fill/text change), green circle checks on every status, or letter-in-rounded-square stand-in logos. [EK]
+6k. Marketing/content sections carry <=1 primary button (no auto second ghost/link unless 2 distinct actions exist). Mode, size, filter, or setting pickers use non-button controls (segmented toggle, tabs, radios, switch, select). [PS]
+6l. No guessed external image URLs or machine-local paths; imagery is generated into project, drawn (SVG/CSS/canvas), or brief-supplied, distinct per item, sized to container aspect ratio. [PS]
 
-29. One authored motion moment, not a fade-and-slide entrance on every section. [FD] [IMP]
-30. Every transform and every keyframe has a `prefers-reduced-motion: reduce` fallback. [HM gate 27]
-31. (Gates 31-31d judge motion built fresh; a component taken from a source is judged by 31e instead - components.md, "Feel 1:1".) No `transition: all`, no uniform hover-scale across unrelated elements, and no bounce or overshoot on UI state - menus, buttons, tooltips, modals, state changes - where nothing earned it. Exception: a momentum-driven gesture (a flick or drag release, drag-to-dismiss) may settle on a spring with bounce 0.1-0.3 (Apple: damping ~0.8), because the user's own momentum carries the overshoot. [HM gates 10-12] [EMIL]
-31a. No UI element enters or exits on `ease-in`: both directions use an ease-out curve, and the exit runs shorter than the entrance; a component curve motion-craft names explicitly (e.g. the Sonner-style toast on 400 ms `ease`) passes. [EMIL]
-31b. No entrance starts from `scale(0)`; an entrance that scales starts at `scale(0.9)`-`scale(0.97)` with `opacity: 0`. Translation-only entrances (a drawer or toast from `translateY(100%)`) and `clip-path` reveals pass. [EMIL]
-31c. Popovers, dropdowns, menus and tooltips scale from their trigger (`transform-origin` at the trigger); modals stay centred. [EMIL]
-31d. An action started from the keyboard, or one a user repeats 100+ times a day (a shortcut, Escape, the command palette toggle, arrow-key list navigation), changes state with no animation; a form field's focus state, reached by click or Tab alike, is not such an action. [EMIL]
-31e. A component taken from a source moves exactly as it does on the source's own demo: `python -I D:\jc-ui-kit\scripts\motion-diff.py <upstream> <built>` exits 0 for each one (a port without the motion package may pass with `--allow-port`, its springs sampled into `linear()`), and only brand values differ. An Astryx component imported from its package has no copied file to compare: its version is pinned exactly, nothing overrides its transition, animation or transform (className, theme or StyleX), and the Verify walk checks its hover, press, focus and open and close motion in the running app; a swizzled Astryx component runs motion-diff once per file its swizzle --json receipt lists as copied (owner modules included), each against its counterpart under node_modules/@astryxdesign/core/src/ of the installed version. A Lenso component imported from its package has no copied file to compare: @lenso/ui, @lenso/tokens and @lenso/glass are pinned exactly (no ^, package.json and lockfile), nothing overrides its transition, animation, transform or spring (xstyle, StyleX or theme variables), and the Verify walk in a production build checks it against the same component on ui.lenso.dev at the same version, light and dark, reduced motion on and off; a copied Lenso file (a fork) runs motion-diff against its counterpart under node_modules/@lenso/ui/dist/ of the same pinned version. Gates 29 and 31-31d judge only motion built fresh. [JC]
-31f. Every interactive element built fresh answers the pointer and the keyboard: a hover change, a press response, and an eased transition on every state change, within gates 31-31d. [JC]
-31g. An action whose result is not otherwise visible (copy, save, add, send) confirms where the user is looking: the control itself shows its done state (a check, "Copied") for a moment, animated within gates 31-31d, not only in a distant toast. [CL]
-31h. Fresh interface motion runs under 300 ms (motion-craft's duration table), every pressable element presses to `scale(0.97)` on `:active`, and list or card entrances are not staggered unless Direction names that one moment. [EK] [EMIL]
+### Type
 
-## Chrome
+8. No italic anywhere in the interface; emphasis comes from weight or colour (within gate 9). [HM gate 38a] [JC]
+9. No single word/phrase inside a headline accented by italic, bold, or a different colour. [FD]
+10. <=3 font families, each with a named role. [HM gate 37]
+10a. No default monospace for UI labels/eyebrows/chrome unless content is code or data. [AO55]
+10b. PAGE uses <=2 font families (`tabular-nums` on body instead of a 3rd monospace face, except code/docs/terminal); below hero, <=3 body sizes (excluding `<h1>`/wordmark); no text `<13px` in first viewport. SCREEN/COMPONENT keep gates 10 and 11a. [PS]
+11a. <=4 font sizes per surface (3 where possible), none `<12px`; further hierarchy via weight/colour/spacing. Overlays count as own surfaces. [JC]
+11aa. Default 2 font weights (regular + medium); 3rd weight only if named in Direction. Every size/weight comes from the block's scale (no stray sizes). [EK]
+11b. Instrument Serif only if named in Direction. [CL]
+11c. Sentence case for labels, table headers, captions; uppercase tracked labels only if named in Direction. [US]
+11d. `text-wrap: balance` on headlines/subheads, `text-wrap: pretty` on body; no single-word orphan headline line at 375/768/1280. [CL]
+11e. Changing or column-aligned numbers (counters, prices, timers, totals, stats) set `font-variant-numeric: tabular-nums` (tables also obey gate 44). [CL]
+11f. Body paragraphs and body lists share one size (no oversized lead paragraph or shrunk caption list). [PS]
 
-32. No hand-drawn browser bar, phone frame, terminal, or IDE chrome: a real screenshot in a `<figure>`, or nothing. [HM gate 47]
-33. The browser surfaces the design did not draw - selection, caret, scrollbar, focus ring, underline offset, tabular numerals - are themed from the palette. [IMP]
-34. Every decorative element has a semantic anchor in the content; an ornament that means nothing is cut. [HM gate 45]
-34a. The build ends with a cutting pass, reported as a list of what was removed (or "nothing to cut" with a reason): a subtitle that repeats its heading, a badge nobody asked for, a second shadow, an icon beside every label, a second effect competing with the one authored motion moment. [EK]
+### Colour
 
-## Charts
+14. No gradient text anywhere (including `background-clip: text`). [HM gate 2] [IMP]
+15. Black is black; tinted near-black (`#0B0B0B`, `#111`) is not a default. [FD]
+15a. Cream/off-white ground only if named in Direction. [AO55]
+15b. No reflex palettes (cream + rust/terracotta; dark slate + neon purple glow); draw palette from subject's real materials/setting and name in Direction. [PS]
+16. Every colour, `font-family`, and layout spacing step references a named token (4px-multiple scale on OPEN passes; incumbent scale on INHERIT passes); no inline hex, `oklch()`, raw font stack, or arbitrary off-scale spacing values. [HM gate 48] [JC]
+16a. Surfaces stay neutral; accent only on active/selected/focused, the 1 primary action, and Direction's named Moments. [EK]
+16b. Production-build token parity: >=1 Verify screenshot comes from production build; tinted grey/`oklch()` hue shifts (greys turning pink) fail. [EK]
 
-35. One accent plus neutrals carries the series, and colour encodes a variable rather than decorating. [IMP]
-36. No 3D, no donut spaghetti, no dual axes: the mark matches the comparison being made. [IMP]
-37. A dashboard with more than one metric series uses one chart per series or a shared small-multiples grid; a single chart never carries more than 4 series. [IMP]
+### Copy (`taste-copywriting` + House Rules)
 
-## Dashboard screens
+17. Every number, testimonial, logo, and customer count is brief-supplied or a marked placeholder (label scripted demos/samples; never invent outcomes, timings, urgency, or proof). [HM gate 46] [TS26]
+17a. Brief records, field values, status names, and named people/actions stay verbatim; the action the brief names is the primary control where it appears. [JC]
+18. Consistent action naming end-to-end (`Publish` button -> `Published` toast; `"Send"` must send). [FD] [TS26]
+19. Action-led controls (2–4 plain words naming action + object, e.g. `Save changes`, not `Submit`); errors name what changed, the smallest fix, and the affected item on retry, and never assume success when result is unknown. [FD] [IMP] [TS26]
+20. No placeholder names (Jane Doe, John Smith) or startup clichés (Acme, Nexus, Unleash). [HM gate 19]
+21. No `->` or `→` appended to link/button text. [FD]
+21a. Separate inline items by layout or plain punctuation (comma, en dash range) — never middle dot `·` in rendered UI copy (stylesheet comments exempt; grep markup/UI strings only). [JC]
+21b. Every line of copy earns its spot: concise labels in the audience's vocabulary, no restating labels/headings, and no helper/explainer/source blurbs under fields, charts, or sections unless omitting it causes misreading or error (unit, password rule, destructive consequence, action limit). [JC] [TS26]
+21c. No trailing full stops on headlines, subheads, labels, buttons, or captions (multi-sentence prose only; a title's full stop passes only where Direction names it). [US]
+21d. Deltas state baseline (`+12% vs last month`, never bare `+12%`). [US]
+21e. Uniform number precision per kind (`$48,210` beside `$124,860`, not `$124,860.40`; round once from raw counts). [US] [TS26]
+21f. Headlines name this specific product, audience, or concrete fact (cut slogans and setup questions) — never generic lines fitting any product. [CL] [TS26]
+21g. No AI filler words (`seamless`, `elevate`, `reimagined`, `unlock`), adjective stacks, em dashes, or spaced en dashes (brief's own copy stays verbatim). Headings lead with user benefit, not raw specs. [PS]
 
-38. Colour goes on data, status and the one primary action, never on chrome: coloured pixels stay near 5% of the screen or less, and the main data element carries the screen's one hue. [TS]
-39. KPIs are type, not tiles: no icon in a tinted circle and no sparkline on a KPI; the largest figure answers the screen's one question and is read first. [TS]
-40. Surfaces are flat: cards take a 1px line or one tone step, not a shadow. [TS]
-41. No hero header on an app screen: the title is 24px or less, and no welcome line or greeting. [TS]
-42. A single-series chart has no legend; gridlines are 3-7 faint lines or none. [TS]
-43. Navigation recedes: the active item is a neutral grey fill or a text-colour change, not a coloured pill. [TS]
-44. Tables are rules and alignment: no zebra striping, no header band, numbers right-aligned in tabular figures. [TS]
-45. Data states are honest: a zero prints as 0, a missing value as a grey dash, an empty section keeps its frame; every total and change recomputes from the values as displayed. [TS]
-46. The screen carries substance, not just restraint: the product's real data (or realistic sample data), every block the brief names on the first screen, and blocks that share the screen's left and right edges with no dead strip or card stopping short. [TS]
-47. One chart leads: it is clearly the largest on the screen, and every other chart sits smaller. Data that needs no trend is a figure, a ranked list or a table, not another chart. Gate 37 still applies; a small-multiples grid counts as one chart. [US]
+### States
+
+22. Interactive components ship all 8 states: default, hover, focus-visible, active, disabled, loading, error, success. [HM gate 26]
+23. Screens ship loading, empty, and error states with real copy (never a bare spinner). [IMP]
+24a. OTP fields submit on last digit, set `autocomplete="one-time-code"`, and show typing/checking/error/success feedback. [CL]
+
+### Fresh Motion (Sourced items use gate 31e in Part A)
+
+29. One authored motion moment — not fade-and-slide entrances on every section. [FD] [IMP]
+31. *(Fresh motion only; sourced items use 31e.)* No `transition: all`, no uniform hover-scale, and no unearned bounce/overshoot on UI state (momentum gestures like flick/drag-to-dismiss may settle on spring bounce `0.1–0.3`, damping `~0.8`). [HM gates 10-12] [EMIL]
+31a. No `ease-in` entrances or exits; use `ease-out` both ways with exit shorter than entrance (explicit `motion-craft` curves like Sonner 400ms `ease` pass). [EMIL]
+31b. Scaling entrances start at `scale(0.9–0.97)` + `opacity: 0`, never `scale(0)` (translation-only and `clip-path` reveals pass). [EMIL]
+31c. Popovers/dropdowns/menus/tooltips scale from trigger (`transform-origin` at trigger); modals stay centred. [EMIL]
+31d. Keyboard-started or 100+/day actions (shortcuts, Escape, command palette toggle, arrow nav) change state with no animation (form field focus excluded). [EMIL]
+31f. Every fresh interactive element answers pointer and keyboard (hover, press, eased state transition within 31–31d). [JC]
+31g. Silent actions (copy, save, add, send) confirm in-place on the control itself (check, "Copied") briefly animated within gates 31–31d, not only in a distant toast. [CL]
+31h. Fresh UI motion runs `<300ms`, pressables scale to `0.97` on `:active`, and list/card entrances do not stagger unless Direction names that one moment. [EK] [EMIL]
+
+### Chrome
+
+32. No hand-drawn browser/phone/terminal/IDE chrome (real screenshot in `<figure>` or nothing). [HM gate 47]
+33. Theme browser surfaces (selection, caret, scrollbar, focus ring, underline offset, tabular numerals) from palette. [IMP]
+34. Every decorative element has a semantic anchor; cut meaningless ornaments. [HM gate 45]
+34a. End every build with a cutting pass listing what was removed (or `"nothing to cut"` + reason): redundant subtitles, unasked badges, extra shadows, icons on every label, competing effects. [EK]
+
+### Charts
+
+35. One accent + neutrals carries series; colour encodes data, never decorates. [IMP]
+36. No 3D, donut spaghetti, or dual axes; mark matches comparison. [IMP]
+37. Multi-metric dashboards use 1 chart per series or shared small-multiples; <=4 series per chart. [IMP]
+
+### Dashboard Screens
+
+38. Colour only on data, status, and 1 primary action (<=5% coloured pixels); main data element holds the screen's hue. [TS]
+39. KPIs are type, not tiles (no tinted icon circles or KPI sparklines); largest figure answers the screen's question first. [TS]
+40. Flat surfaces: 1px border or 1 tone step on cards, never shadows. [TS]
+41. No hero header on app screens: title <=24px, no welcome greeting. [TS]
+42. Single-series charts have no legend; 3–7 faint gridlines or none. [TS]
+43. Active nav recedes (neutral grey fill or text-colour change, never a coloured pill). [TS]
+44. Tables use rules and alignment: no zebra stripes, no header band, right-aligned tabular numbers. [TS]
+45. Honest data states: `0` prints `0`, missing prints grey dash, empty sections keep frame; totals/deltas recompute from displayed values and explain when counts and rates move apart (check denominator). [TS] [TS26]
+46. Real/realistic data, every briefed block on first screen, blocks share left/right edges with no dead strip. [TS]
+47. One chart clearly leads in size; non-trend data uses a figure, ranked list, or table (small-multiples = 1 chart; gate 37 applies). [US]

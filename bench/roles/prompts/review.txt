@@ -1,0 +1,3 @@
+Job: you are the reviewer. The last commit (`git show HEAD`) implements brief.md on top of the first commit. Find every place where the code breaks a rule in brief.md or docs/CONVENTIONS.md. Do not change the code.
+Prove each defect: write findings/test_findings.py with one pytest test function per distinct defect, using only the public functions, with a one-line docstring saying what is wrong and where (file:line). Each test must fail on the current code because of that defect alone, and must pass once the code follows the brief. Run them to check that they fail for the reason you state. Leave out style points and anything you cannot prove.
+Reply with one line when done: the number of defects.

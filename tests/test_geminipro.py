@@ -3526,6 +3526,17 @@ def test_p1_hydrogen_maps_to_itself_and_default_mode_prints_the_answer(world, en
     assert json.loads(WORLD.api.calls[0]["body_raw"])["model"] == "gemini-4-hydrogen"
 
 
+@pytest.mark.parametrize("requested", ["gemini-helium", "gemini-4-helium"])
+def test_p1_helium_maps_to_api_id(world, env, capfd, tmp_path, requested):
+    e = primary_env(env, tmp_path)
+    WORLD.api.script = [api_ok(model="gemini-helium")]
+    code, st, out, err = run(capfd, tmp_path, e, args=("t1", "he", "--model", requested),
+                             json_mode=False)
+    assert code == 0 and st["via"] == "api" and st["model"] == "gemini-helium", st
+    assert st["model_mismatch"] is False and out.strip() == "API-ANSWER-391"
+    assert json.loads(WORLD.api.calls[0]["body_raw"])["model"] == "gemini-helium"
+
+
 LIVE_429_MSG = ("Rate limit exceeded for model gemini-4-carbon (limit: 0 input tokens per minute "
                 "on Free Tier). Please upgrade your tier at https://ai.dev/rate-limit.")
 REJECTIONS = {
@@ -4752,7 +4763,8 @@ def _neon_refused(st, state, spelling="gemini-neon"):
 def test_neon_api_models_table(world):
     # DEFAULT_MODEL (gemini-neon since the 2026-11-19 flip) is pinned by test_default_is_neon
     assert gp.API_MODELS == {"gemini-carbon": "gemini-4-carbon", "gemini-neon": "gemini-4-neon",
-                             "gemini-4-neon": "gemini-4-neon",
+                             "gemini-4-neon": "gemini-4-neon", "gemini-helium": "gemini-helium",
+                             "gemini-4-helium": "gemini-helium", "helium": "gemini-helium",
                              "gemini-4-hydrogen": "gemini-4-hydrogen"}
 
 
@@ -5255,3 +5267,117 @@ def test_neon_app_opt_in_legacy_app_failure_backs_up_to_hydrogen_without_thinkin
     assert st["model"] == "gemini-4-hydrogen" and st["primary_exit"] == 2, st
     body = json.loads(WORLD.api.calls[0]["body_raw"])
     assert body["model"] == "gemini-4-hydrogen" and "generation_config" not in body, body
+
+
+# --------------------------------------------------------------------------
+# Gemini Helium gaps (G1 short alias, G2 thinking levels, G3 legacy backup)
+# --------------------------------------------------------------------------
+
+HELIUM_ARGS = ("t1", "he", "--model", "helium")
+
+
+def test_helium_short_alias_omits_generation_config_when_unset(world, env, capfd, tmp_path):
+    e = primary_env(env, tmp_path)
+    e.pop("GEMINIPRO_HELIUM_THINKING", None)
+    WORLD.api.script = [api_ok(model="gemini-helium")]
+    code, st, out, _ = run(capfd, tmp_path, e, args=HELIUM_ARGS, json_mode=False)
+    assert code == 0 and st["via"] == "api" and st["model"] == "gemini-helium", st
+    assert st["requested_model"] == "helium" and st["model_mismatch"] is False, st
+    assert out.strip() == "API-ANSWER-391" and _app_untouched()
+    expected = json.dumps(
+        {"input": CLEAN.decode(), "model": "gemini-helium", "stream": False, "store": False},
+        ensure_ascii=False).encode("utf-8")
+    assert WORLD.api.calls[0]["body_raw"] == expected
+
+
+@pytest.mark.parametrize("raw,level", [
+    ("minimal", "minimal"),
+    (" LOW ", "low"),
+    ("Medium", "medium"),
+    ("HIGH", "high"),
+    (" xHigh\t", "xhigh"),
+])
+def test_helium_thinking_env_all_levels(world, env, capfd, tmp_path, raw, level):
+    e = primary_env(env, tmp_path, GEMINIPRO_HELIUM_THINKING=raw)
+    WORLD.api.script = [api_ok(model="gemini-helium")]
+    code, st, _, _ = run(capfd, tmp_path, e, args=HELIUM_ARGS)
+    assert code == 0 and st["model"] == "gemini-helium", st
+    body = json.loads(WORLD.api.calls[0]["body_raw"])
+    assert body["model"] == "gemini-helium"
+    assert body["generation_config"] == {"thinking_level": level}
+
+
+@pytest.mark.parametrize("raw", ["", "   "])
+def test_helium_thinking_env_blank_omits_generation_config(world, env, capfd, tmp_path, raw):
+    e = primary_env(env, tmp_path, GEMINIPRO_HELIUM_THINKING=raw)
+    WORLD.api.script = [api_ok(model="gemini-helium")]
+    code, st, _, _ = run(capfd, tmp_path, e, args=HELIUM_ARGS)
+    assert code == 0 and st["model"] == "gemini-helium", st
+    assert "generation_config" not in json.loads(WORLD.api.calls[0]["body_raw"])
+
+
+def test_helium_thinking_env_invalid_exit64_no_echo(world, env, capfd, tmp_path):
+    e = primary_env(env, tmp_path, GEMINIPRO_HELIUM_THINKING="SECRET_BAD_LEVEL")
+    code, st, out, err = run(capfd, tmp_path, e, args=HELIUM_ARGS)
+    assert code == 64 and st["status"] == "usage_error", st
+    assert "GEMINIPRO_HELIUM_THINKING" in st["reason"], st
+    assert "SECRET_BAD_LEVEL" not in st["reason"], st
+    assert "SECRET_BAD_LEVEL" not in out and "SECRET_BAD_LEVEL" not in err
+    assert WORLD.api.calls == [] and _app_untouched() and log_entries(e) == []
+    assert not os.path.exists(_ledger(e)) and _api_dirs(e) == []
+
+
+@pytest.mark.parametrize("requested,api_model", [
+    ("gemini-neon", "gemini-4-neon"),
+    ("gemini-carbon", "gemini-4-carbon"),
+    ("gemini-4-hydrogen", "gemini-4-hydrogen"),
+])
+def test_helium_thinking_env_ignored_on_non_helium_models(
+        world, env, capfd, tmp_path, requested, api_model):
+    e = primary_env(env, tmp_path, GEMINIPRO_HELIUM_THINKING="SECRET_BAD_LEVEL")
+    WORLD.api.script = [api_ok(model=api_model)]
+    code, st, _, _ = run(capfd, tmp_path, e, args=("t1", "m", "--model", requested))
+    assert code == 0 and st["model"] == api_model, st
+    body = json.loads(WORLD.api.calls[0]["body_raw"])
+    if api_model == "gemini-4-neon":
+        assert body["generation_config"] == {"thinking_level": "medium"}
+    else:
+        assert "generation_config" not in body
+
+
+def test_helium_thinking_env_ignored_on_status(world, env, capfd, tmp_path):
+    e = primary_env(env, tmp_path, GEMINIPRO_MODEL="helium",
+                    GEMINIPRO_HELIUM_THINKING="SECRET_BAD_LEVEL")
+    code = gp.main(["--status", "--json"], e)
+    out, _ = capfd.readouterr()
+    st = json.loads(out.strip().splitlines()[-1])
+    assert code == 0 and st["exit"] == 0, st
+    assert WORLD.api.calls == []
+
+
+def test_legacy_backup_helium_normalizes_and_sets_thinking(world, env, capfd, tmp_path):
+    e = api_env(env, tmp_path, GEMINIPRO_API_MODEL="gemini-4-helium",
+                GEMINIPRO_HELIUM_THINKING="minimal")
+    _harness_down()
+    WORLD.api.script = [api_ok(model="gemini-helium")]
+    code, st, _, _ = run(capfd, tmp_path, e)
+    assert code == 0 and st["via"] == "api" and st["backup"] == "ok", st
+    assert st["model"] == "gemini-helium", st
+    body = json.loads(WORLD.api.calls[0]["body_raw"])
+    assert body["model"] == "gemini-helium"
+    assert body["generation_config"] == {"thinking_level": "minimal"}
+
+
+def test_legacy_backup_non_helium_unchanged_and_ignores_helium_thinking(
+        world, env, capfd, tmp_path):
+    e = api_env(env, tmp_path, GEMINIPRO_API_MODEL="gemini-test-model",
+                GEMINIPRO_HELIUM_THINKING="SECRET_BAD_LEVEL")
+    _harness_down()
+    WORLD.api.script = [api_ok(model="gemini-test-model")]
+    code, st, _, _ = run(capfd, tmp_path, e)
+    assert code == 0 and st["via"] == "api" and st["backup"] == "ok", st
+    assert st["model"] == "gemini-test-model", st
+    expected = json.dumps(
+        {"input": CLEAN.decode(), "model": "gemini-test-model", "stream": False, "store": False},
+        ensure_ascii=False).encode("utf-8")
+    assert WORLD.api.calls[0]["body_raw"] == expected

@@ -18,10 +18,10 @@ Grok, Kimi). The main Claude session always stays on its normal direct login.
 | `MODEL_ROUTER_MODEL` | `gpt-5.6-sol` | default routed model |
 | `MODEL_ROUTER_EFFORT` | `low` | default worker effort |
 
-## Mode 1 - orchestrator + worker (the flagship): `/fabsol <brief>`
+## Mode 1 - orchestrator + worker
 
-Your main model plans and verifies; the routed model does 100% of the building
-via headless calls. Cheapest way to ship real builds - see the fabsol command.
+`/fabsol` was retired on 2026-12-10 (`archive/2026-12-10-retired/`). Use
+`/fabstra` for orchestrated builds.
 
 ## Mode 2 - one-shot worker run (any model, one task)
 
@@ -42,9 +42,8 @@ Or use the wrapper: `scripts/worker.sh "the task" [model] [effort]`
 `scripts/session.sh [model]` (or `session.ps1`) launches a whole Claude Code
 terminal session on the routed model. `scripts/vscode.sh [folder]` (or
 `vscode.ps1`) does the same for a VSCode window - it uses a separate VSCode
-profile dir because an already-running VSCode ignores new env vars. In such a
-session, the plugin's `worker` subagent also resolves, so subagents can run on
-routed models too.
+profile dir because an already-running VSCode ignores new env vars. (The plugin's
+`worker` subagent was retired on 2026-12-10.)
 
 ## Switching models
 

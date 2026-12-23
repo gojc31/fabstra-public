@@ -2,9 +2,9 @@
 
 The **friendly** register for business-owner or client users: one ruled KPI band of large figures with plain labels, one accent colour, a step-by-step replay of what happened. Referenced from design-pass step 5(a).
 
-Source: arm B of the 2026-10-18 A/B design trial, copied verbatim below. Both arms got one brief: an "Automation Run Monitor" dashboard screen (header with workspace switcher, search and Cmd/Ctrl-K palette; KPI strip; runs table with status pills and filters; a run-detail drawer with Steps / Logs / Input-Output tabs and Retry; a toast stack; loading, empty and error states; light and dark; React 18 + Vite + TypeScript, plain CSS, framer-motion, lucide-react). JC could not split the two arms on quality. Built result: D:\design-trial-2026-10-18\arm-b.
+Source: arm B of the 2026-10-18 A/B design trial, copied below with its gates under their gates.md numbers. Both arms got one brief: an "Automation Run Monitor" dashboard screen (header with workspace switcher, search and Cmd/Ctrl-K palette; KPI strip; runs table with status pills and filters; a run-detail drawer with Steps / Logs / Input-Output tabs and Retry; a toast stack; loading, empty and error states; light and dark; React 18 + Vite + TypeScript, plain CSS, framer-motion, lucide-react). JC could not split the two arms on quality. Built result: D:\design-trial-2026-10-18\arm-b.
 
-This is a filled example, not a template: its tokens, copy and seed data belong to that brief. Its "Arm B exclusions" list is a trial condition (that arm ran without Hallmark); a real pass keeps every step and every gate.
+This is a filled example, not a template: its tokens, copy and seed data belong to that brief. Its "Arm B exclusions" list is a trial condition (that arm ran without Hallmark); a real pass keeps every step and every gate. Its gate list is the 2026-10-18 set; a real pass lists every gate its scope takes from [gates.md](../gates.md), under the same numbers, `N/A` written with the number.
 
 ---
 
@@ -24,7 +24,7 @@ Rules (binding):
 - No eyebrow or kicker label above a heading.
 - No numbered section markers unless the content is a real sequence.
 - No `->` or `→` glyph appended to link or button text.
-- No italic display type.
+- No italic anywhere.
 - No invented metrics, testimonials, logos, or names.
 - Colours and fonts come only from the Tokens block.
 - Stack is fixed by the brief: React 18 + Vite + TypeScript, plain CSS (CSS variables; one stylesheet per component; tokens in `src/styles/tokens.css`), framer-motion, lucide-react.
@@ -661,70 +661,83 @@ Gates (reviewer runs these on the built result; N/A is written, not skipped). So
 - [WCAG] WCAG 2.2
 
 Structure (read as the screen's layout):
-  1. No card sits inside a card, and the screen is not built from same-size cards. The KPI strip is one ruled band; the node cards in the drawer are the only cards. [IMP]
-  2. No eyebrow, kicker or category label sits above any heading (page title, drawer title, empty and error headings). [FD] [IMP]
-  3. Numbered markers appear only on a real sequence. The step chain is an `<ol>` and shows no "01/02/03". [FD]
-  4. Buttons use the 6px control radius. Only the status pills are fully rounded, because the brief names them pills. [AO55]
-  5. No coloured border-left or border-right stripe over 1px on rows, node cards, error blocks, notices or toasts. [IMP]
-  6. Menus, tooltips, palette, drawer, sheet and toasts render in fixed-position portals and are never clipped by the table panel. [IMP]
+  1. N/A: Hallmark gate, excluded in arm B. [HM gate 8]
+  2. No card sits inside a card, and the screen is not built from same-size cards. The KPI strip is one ruled band; the node cards in the drawer are the only cards. [IMP]
+  3. No eyebrow, kicker or category label sits above any heading (page title, drawer title, empty and error headings). [FD] [IMP]
+  4. Numbered markers appear only on a real sequence. The step chain is an `<ol>` and shows no "01/02/03". [FD]
+  5. N/A: Hallmark gate, excluded in arm B. [HM gates 42, 43]
+  5a. Buttons use the 6px control radius. Only the status pills are fully rounded, because the brief names them pills. [AO55]
+  6. N/A: Hallmark gate, excluded in arm B. [HM gate 9]
 
 Type:
   7. Prose measure never exceeds 75ch. Empty, error and node-error copy is capped at 60ch. [FD] [IMP]
-  8. Headings are roman, with no italic anywhere. [DP]
+  8. No italic anywhere in the interface. [DP]
   9. No single word in a heading is accented by weight, italic or colour. [FD]
-  10. Only IBM Plex Sans and IBM Plex Mono render, each through its token. Mono appears only on run IDs, log lines, JSON and the error detail line, never on labels or chrome. [DP] [AO55]
+  10. Only IBM Plex Sans and IBM Plex Mono render, each through its token. [DP]
+  10a. Mono appears only on run IDs, log lines, JSON and the error detail line, never on labels or chrome. [AO55]
   11. The type steps are visible: 24/500, 20/600, 16/600, 14, 13, 12. All real copy fits at every width. [IMP]
-  12. Every numeral in KPIs, Started, Duration, tokens and costs uses tabular figures, and the columns align. [IMP]
+  11e. Every numeral in KPIs, Started, Duration, tokens and costs uses tabular figures, and the columns align. [IMP]
 
 Colour:
-  13. Every pair in the Tokens contrast notes measures as written in both themes, including hover, selected and pressed rows. That means ≥4.5:1 for text and placeholder, and ≥3:1 for icons, focus ring and disabled labels. [IMP] [WCAG 1.4.3, 1.4.11] [DP]
+  12. Every pair in the Tokens contrast notes measures as written in both themes: ≥4.5:1 for text and placeholder, ≥3:1 for icons and focus ring. [IMP] [WCAG 1.4.3, 1.4.11] [DP]
+  13. The same pairs hold in hover, selected and pressed rows; disabled labels keep ≥3:1. [IMP] [WCAG 1.4.3, 1.4.11] [DP]
   14. No gradient text, no gradient washes, and no decorative glass or blur. [IMP]
   15. Black is black. Scrims and shadows are pure black alpha, and no #0B0B0B/#111-style near-black stands in for black. [FD]
-  16. The ground is the named Panel grey or Night panel, not a default cream or off-white. [AO55]
-  17. Every colour, shadow and font-family references a token. There is no inline hex, rgb or oklch outside tokens.css. [DP]
-  18. On Operations at 1280, the only saturated fills in the first viewport are the Failed, Maybe sent and Running pills and the "{f} failed" link. Succeeded rows carry only the green glyph. [DP]
+  15a. The ground is the named Panel grey or Night panel, not a default cream or off-white. [AO55]
+  16. Every colour, shadow and font-family references a token. There is no inline hex, rgb or oklch outside tokens.css. [DP]
 
 Copy:
-  19. Every figure is computed from the seed, and the "Demo data" tag is visible at every width. There are no testimonials, logos or person names, and workspace and workflow names are functional. [DP]
-  20. One name per action: Retry run, Retrying, Retry succeeded / Retry failed. Try again, Trying again. Refresh runs, Refreshing. Copy logs, Copied. [FD]
-  21. Controls name what happens, and every error names the problem and the recovery. The error state says the source could not be read and never says "no runs". [FD] [IMP]
-  22. No `->` or `→` glyph is appended to link or button text. [FD]
+  17. Every figure is computed from the seed, and the "Demo data" tag is visible at every width. There are no testimonials or logos. [DP]
+  18. One name per action: Retry run, Retrying, Retry succeeded / Retry failed. Try again, Trying again. Refresh runs, Refreshing. Copy logs, Copied. [FD]
+  19. Controls name what happens, and every error names the problem and the recovery. The error state says the source could not be read and never says "no runs". [FD] [IMP]
+  20. No person names, and workspace and workflow names are functional. [DP]
+  21. No `->` or `→` glyph is appended to link or button text. [FD]
 
 States:
-  23. Every component ships the states listed in Components and states, with any n/a written there. [IMP]
-  24. Loading (skeleton plus "Loading runs"), empty and error ship with the Copy deck text. Loading uses skeletons, never a lone centred spinner. [IMP]
-  25. Focus is visible on every control, including keyboard-highlighted menu and palette items. It is a 2px Signal-blue ring with no transition on outline. [IMP] [WCAG 2.4.7]
-  26. Success toasts last 10s or more and pause on hover, focus and hidden tab. Failure toasts have no timer. The table row and drawer pill keep the record. [DP]
+  22. Every component ships the states listed in Components and states, with any n/a written there. [IMP]
+  23. Loading (skeleton plus "Loading runs"), empty and error ship with the Copy deck text. Loading uses skeletons, never a lone centred spinner. [IMP]
+  24. Focus is visible on every control, including keyboard-highlighted menu and palette items. It is a 2px Signal-blue ring with no transition on outline. [IMP] [WCAG 2.4.7]
 
 Responsive:
-  27. No horizontal page scroll at 375, 768 or 1280: documentElement.scrollWidth equals innerWidth. The root is not clipped, and any failure is reported with its cause. [DP] [IMP]
-  28. No button, tab, filter-trigger, menu or palette label wraps to two lines at any width. Long workflow names truncate with a tooltip. [IMP]
-  29. Below 640px: the table becomes the stacked list, the drawer becomes the bottom sheet, touch targets are ≥40px, and inputs are 16px. [IMP]
+  25. No horizontal page scroll at 375, 768 or 1280: documentElement.scrollWidth equals innerWidth. The root is not clipped, and any failure is reported with its cause. [DP] [IMP]
+  26. No button, tab, filter-trigger, menu or palette label wraps to two lines at any width. Long workflow names truncate with a tooltip. [IMP]
+  27. N/A: Hallmark gate, excluded in arm B. [HM gate 50]
+  28. N/A: Hallmark gate, excluded in arm B. [HM gate 44]
 
 Motion:
-  30. There is one authored motion moment, the retry replay. Sections, the KPI band and rows have no load entrances; skeleton to content is a 200ms opacity fade only. [FD] [IMP]
-  31. Every transform and keyframe has the reduced-motion path from the Motion table. Opacity and colour stay; movement goes. [EMIL]
-  32. No `transition: all`. Every transition names its properties. [EMIL]
-  33. No bounce or overshoot on any UI state. The only spring is the sheet's drag release (bounce 0.15). [EMIL]
-  34. No UI element enters or exits on ease-in, and exits run shorter than entrances. The toast's 400ms `ease` passes because motion-craft names it. [EMIL]
-  35. No entrance starts from scale(0). Scaled entrances start at 0.95–0.97 with opacity 0. [EMIL]
-  36. Menus and tooltips scale from their trigger edge (check transform-origin). The palette stays centred and does not animate. [EMIL]
-  37. These change state with no animation: ⌘/Ctrl-K, the palette from any input, Enter-opened drawer, Esc close, arrow-key tab switching, keyboard-opened menus, and list highlight. [EMIL]
-  38. Every hover rule sits inside `@media (hover: hover) and (pointer: fine)`. [EMIL]
-  39. Toasts and toggles use CSS transitions, not keyframes. Drawer and sheet animate a full transform string, not framer x/y shorthands. Only transform, opacity, clip-path, filter and background-color animate; the one exception is the node error block's height. [EMIL]
+  29. There is one authored motion moment, the retry replay. Sections, the KPI band and rows have no load entrances; skeleton to content is a 200ms opacity fade only. [FD] [IMP]
+  30. Every transform and keyframe has the reduced-motion path from the Motion table. Opacity and colour stay; movement goes. [EMIL]
+  31. No `transition: all`. Every transition names its properties. No bounce or overshoot on any UI state. The only spring is the sheet's drag release (bounce 0.15). [EMIL]
+  31a. No UI element enters or exits on ease-in, and exits run shorter than entrances. The toast's 400ms `ease` passes because motion-craft names it. [EMIL]
+  31b. No entrance starts from scale(0). Scaled entrances start at 0.95–0.97 with opacity 0. [EMIL]
+  31c. Menus and tooltips scale from their trigger edge (check transform-origin). The palette stays centred and does not animate. [EMIL]
+  31d. These change state with no animation: ⌘/Ctrl-K, the palette from any input, Enter-opened drawer, Esc close, arrow-key tab switching, keyboard-opened menus, and list highlight. [EMIL]
 
 Chrome:
-  40. The browser's own surfaces are themed: ::selection, caret-color, scrollbar-color on the drawer, palette and code, the focus ring, underline offset, tabular numerals, and color-scheme per theme. [IMP]
+  32. N/A: Hallmark gate, excluded in arm B. [HM gate 47]
+  33. The browser's own surfaces are themed: ::selection, caret-color, scrollbar-color on the drawer, palette and code, the focus ring, underline offset, tabular numerals, and color-scheme per theme. [IMP]
+  34. N/A: Hallmark gate, excluded in arm B. [HM gate 45]
 
 Charts:
-  41. N/A. The surface carries no data marks; the KPI band is figures only. [IMP]
-  42. N/A, for the same reason. [IMP]
-  43. N/A, for the same reason. [IMP]
+  35. N/A. The surface carries no data marks; the KPI band is figures only. [IMP]
+  36. N/A, for the same reason. [IMP]
+  37. N/A, for the same reason. [IMP]
+
+Dashboard screens:
+  38. On Operations at 1280, the only saturated fills in the first viewport are the Failed, Maybe sent and Running pills and the "{f} failed" link. Succeeded rows carry only the green glyph. [DP]
 
 Verify:
   - Screenshot at 375, 768 and 1280 through browser-harness, in both light and dark. 375 also covers the brief's 390 floor.
   - First navigation is new_tab(<dev server url>); never goto_url.
   - Report each width pass/fail with the cause of any failure.
+
+  Surface checks with no gate number:
+  - No coloured border-left or border-right stripe over 1px on rows, node cards, error blocks, notices or toasts. [IMP]
+  - Menus, tooltips, palette, drawer, sheet and toasts render in fixed-position portals and are never clipped by the table panel. [IMP]
+  - Success toasts last 10s or more and pause on hover, focus and hidden tab. Failure toasts have no timer. The table row and drawer pill keep the record. [DP]
+  - Below 640px: the table becomes the stacked list, the drawer becomes the bottom sheet, touch targets are ≥40px, and inputs are 16px. [IMP]
+  - Every hover rule sits inside `@media (hover: hover) and (pointer: fine)`. [EMIL]
+  - Toasts and toggles use CSS transitions, not keyframes. Drawer and sheet animate a full transform string, not framer x/y shorthands. Only transform, opacity, clip-path, filter and background-color animate; the one exception is the node error block's height. [EMIL]
 
   States to exercise:
   - Switch workspace to "Support desk" (empty) and "Marketing" (error), and load `?state=loading`.

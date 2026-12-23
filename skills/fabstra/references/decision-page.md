@@ -2,13 +2,12 @@
 
 Reached from: fabstra SKILL.md; lead-mode.md plan gate and Gate 5; phases.md Phase 1 and Phase 4 - whenever a run hands JC something to decide or approve.
 
-JC's attention is the scarce resource and tokens are cheap, so a run spends
-tokens to make each decision fast. Every run uses the short report; every
-decision or approval is asked in chat with AskUserQuestion (below). No
-Artifact is published for a decision or a report unless JC explicitly asks
-for a page.
+JC's attention is the scarce resource: spend tokens to make each decision
+fast. Every run uses the short report; every decision or approval is asked in
+chat with AskUserQuestion (below). No Artifact is published for a decision or
+a report unless JC explicitly asks for a page.
 
-In T3 Code the same short report renders its status lines as one `html_render` card (theme variables, no outer background) - t3-code.md, "Replies in T3"; questions stay AskUserQuestion buttons.
+In T3 Code the short report is a card: t3-code.md, "Replies in T3"; questions stay AskUserQuestion buttons.
 
 ## Report file
 
@@ -56,8 +55,7 @@ Gemini consults run (0 is stated, with the skip reason).
    `Q2`, ...), its option labels, and the tasks it blocks.
 3. **Ask with AskUserQuestion:** at most 4 questions per call, a second
    call for the rest. Each question names the task it blocks; 2-4 options,
-   the recommended one first and labelled "(Recommended)", one line on what
-   each option leads to. The free-text "Other" answers any question.
+   the recommended one first, one line on what each option leads to.
 4. **Keep secrets and personal data out of questions and evidence files:**
    name the file or field, never paste a key, token, `.env` value, password
    or a person's personal details; client screenshots are cropped or masked

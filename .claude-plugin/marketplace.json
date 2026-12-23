@@ -7,7 +7,7 @@
     {
       "name": "model-router",
       "source": "./",
-      "description": "FabStra + FabSol build flows and the fable-mode skill on top of a local model-router proxy. Fork of RoboNuggets/model-router."
+      "description": "The FabStra build flow on top of a local model-router proxy (FabSol and fable-mode retired 2026-12-10). Fork of RoboNuggets/model-router."
     }
   ]
 }

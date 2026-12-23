@@ -43,6 +43,12 @@ wins over any urge to trim. If the guide is not on this machine, say so in
    the home folder (global CLAUDE.md + AGENTS.md + MEMORY.md + agent and
    skill descriptions). Long agent descriptions that spend most of their
    length on "do not use when..." belong in the body.
+7. **Rule-to-determinism candidates.** Any recurring prose rule in
+   `CLAUDE.md`, `AGENTS.md`, or a skill that a type check, lint/import-boundary
+   rule, CI gate, `ast-grep` rule, or compiled hook could enforce
+   deterministically instead of spending context tokens on every turn. Name the
+   concrete deterministic target; keep prose only for judgment no tool can
+   decide.
 
 ## Report notes
 

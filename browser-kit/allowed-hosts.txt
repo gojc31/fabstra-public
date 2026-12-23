@@ -1,0 +1,2 @@
+# Hosts jev_goal.py may send page content from. '*' allows any HTTPS host; blocked-hosts.txt takes precedence.
+*

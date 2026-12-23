@@ -6,6 +6,8 @@ Source: the evidence ledger, authority order, verification manifest, correction 
 
 Load it when a build has an authoritative visual target: a screenshot, a Figma frame or export, or a live page that the result must match. Typical cases: an REA rebuild, a brief that says "match this" or "make it look like this", and repair of an existing surface against a screenshot of how it should look.
 
+A target that is an affectUI item is not a reference build: install it from the registry ([affectui.md](affectui.md) section 2, code never screenshots).
+
 It does not apply to an OPEN pass that only uses Inspo screenshots as inspiration; those are references for composition, not targets. `hallmark study` still owns pulling a design's DNA from a URL or screenshot; this file owns proving that a build matches one.
 
 What it adds to the blueprint block: a ledger (before the build) and a manifest plus a verdict (after it). The builder's spec cites this file; the reviewer checks the manifest and the verdict.
@@ -58,7 +60,7 @@ An Inferred or Substituted decision is never described as an exact match, in the
 
 Never compare captures that differ in route, viewport, DPR, fonts, theme, content or animation state - the diff then measures the setup, not the build.
 
-**Deterministic capture.** Before each capture, fix: CSS viewport and DPR (CDP `Emulation.setDeviceMetricsOverride` through browser-harness, matching the reference's), browser zoom at 100%, fonts finished loading (`document.fonts.ready`, and `document.fonts` confirming the intended faces rendered), theme and `prefers-reduced-motion`, animations and timers frozen or run to their end state, scroll position, open overlays and focus. Wait on a real ready signal (an element, a font, a data state), not a fixed sleep. Capture with browser-harness `capture_screenshot(path, full=...)` - first viewport for hierarchy, full page for rhythm, `zoom(...)` crops for type and small controls - in the run's evidence folder, never on the user's active tab (`new_tab`).
+**Deterministic capture.** Before each capture, fix: CSS viewport and DPR (CDP `Emulation.setDeviceMetricsOverride` through browser-harness, matching the reference's), browser zoom at 100%, fonts finished loading (`document.fonts.ready`, and `document.fonts` confirming the intended faces rendered), theme and `prefers-reduced-motion`, animations and timers frozen or run to their end state for the capture only (through the browser's clock or the reduced-motion setting, never by changing the component: a sourced component's live behaviour stays on in the build, components.md section 1, Live features), scroll position, open overlays and focus. Wait on a real ready signal (an element, a font, a data state), not a fixed sleep. Capture with browser-harness `capture_screenshot(path, full=...)` - first viewport for hierarchy, full page for rhythm, `zoom(...)` crops for type and small controls - in the run's evidence folder, never on the user's active tab (`new_tab`).
 
 **Compare.** Side by side first, then an overlay or a pixel diff (Pillow `ImageChops.difference`, or OpenCV `absdiff` plus a threshold to box the coherent regions). Ignore scattered antialiasing noise; chase coherent shapes and repeated offsets. There is no universal pass percentage: rasterisation and fonts differ, so record the coherent differences that remain instead of a number.
 

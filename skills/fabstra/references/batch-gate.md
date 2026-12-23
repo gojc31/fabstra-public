@@ -2,7 +2,7 @@
 
 Reached from: phases.md Phase 4, "Batch gate", when 3 or more reviewed PRs or branches in one repo are waiting on JC's merge go at the same time. Below 3, each PR ships on its own through Phase 4.
 
-A **batch** tests several ready PRs together on one local merge, so the gate runs once and production gets one push instead of one per PR. Every push and every merge into a real branch still needs JC's go (phases.md, Orchestrator rule 8). The batch only changes what that go covers.
+A **batch** tests several ready PRs together on one local merge, so the gate runs once and production gets one push instead of one per PR. Pushes and merges into a real branch run on JC's standing go once the gate passes (phases.md, Orchestrator rule 8). The batch only changes what that go covers.
 
 ## Steps
 

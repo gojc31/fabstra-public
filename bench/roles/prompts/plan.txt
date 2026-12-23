@@ -1,0 +1,2 @@
+Job: you are the planner. Read brief.md, docs/CONVENTIONS.md and the code, then write PLAN.md in the repository root. A separate builder will implement it. The builder gets this repository and your PLAN.md but will NOT see brief.md, so PLAN.md must carry every requirement it needs, plus your design decisions, edge cases and the tests to write. Write only PLAN.md; do not change any code.
+Reply with one line when done.

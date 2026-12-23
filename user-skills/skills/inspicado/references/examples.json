@@ -1,0 +1,209 @@
+{
+  "examples": [
+    {
+      "scenario": "Check current coverage",
+      "tool": "get_capabilities",
+      "arguments": {}
+    },
+    {
+      "scenario": "Discover screen labels",
+      "tool": "get_search_filters",
+      "arguments": {
+        "kind": "screen",
+        "platform": "ios",
+        "app": "<appId from search_apps>"
+      }
+    },
+    {
+      "scenario": "Find screen references across the catalog",
+      "tool": "search_catalog",
+      "arguments": {
+        "kind": "screen",
+        "q": "Continue",
+        "mode": "lexical",
+        "app": "<appId from search_apps>",
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Find an app",
+      "tool": "search_apps",
+      "arguments": {
+        "q": "Goodnotes",
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Inspect app context and an edition",
+      "tool": "get_app",
+      "arguments": {
+        "appId": "<appId from search_apps>",
+        "edition": "<edition from get_app>",
+        "page": 1,
+        "limit": 6
+      }
+    },
+    {
+      "scenario": "Find a component in relevant screens",
+      "tool": "search_screens",
+      "arguments": {
+        "app": "<appId from search_apps>",
+        "element": "<element from get_search_filters>",
+        "platform": "ios",
+        "limit": 4,
+        "diverse": true
+      }
+    },
+    {
+      "scenario": "Inspect a screen image",
+      "tool": "get_screen",
+      "arguments": {
+        "screenId": "<screenId from search_screens>",
+        "appId": "<appId from search_apps>",
+        "includeImage": true
+      }
+    },
+    {
+      "scenario": "Find flows for an app",
+      "tool": "search_flows",
+      "arguments": {
+        "app": "<appId from search_apps>",
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Read ordered flow steps",
+      "tool": "get_flow",
+      "arguments": {
+        "appId": "<appId from search_flows>",
+        "flowId": "<flowId from search_flows>",
+        "page": 1,
+        "limit": 8
+      }
+    },
+    {
+      "scenario": "Find a website",
+      "tool": "search_sites",
+      "arguments": {
+        "q": "Mercury",
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Read website captures",
+      "tool": "get_site",
+      "arguments": {
+        "siteId": "<siteId from search_sites>",
+        "page": 1,
+        "limit": 4
+      }
+    },
+    {
+      "scenario": "Find a complete page",
+      "tool": "search_pages",
+      "arguments": {
+        "site": "<siteId from search_sites>",
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Find a section",
+      "tool": "search_sections",
+      "arguments": {
+        "site": "<siteId from search_sites>",
+        "section": "<section from get_search_filters>",
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Inspect a selected capture",
+      "tool": "get_resource",
+      "arguments": {
+        "resourceId": "<resourceId from a search result>",
+        "includeImage": true
+      }
+    },
+    {
+      "scenario": "Find short creator videos",
+      "tool": "search_ugc",
+      "arguments": {
+        "q": "recipe",
+        "maxDuration": 30,
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Read a video and its available analysis",
+      "tool": "get_video",
+      "arguments": {
+        "videoId": "<videoId from search_ugc>",
+        "includeImage": false
+      }
+    },
+    {
+      "scenario": "Discover creators for a brand",
+      "tool": "search_creators",
+      "arguments": {
+        "brand": "<brandId from search_brands>",
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Read a creator profile",
+      "tool": "get_creator",
+      "arguments": {
+        "creatorId": "<creatorId from search_creators>",
+        "page": 1,
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Find a brand",
+      "tool": "search_brands",
+      "arguments": {
+        "q": "Recime",
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Read brand context",
+      "tool": "get_brand",
+      "arguments": {
+        "brandId": "<brandId from search_brands>",
+        "page": 1,
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Study recorded opening hooks",
+      "tool": "top_hooks",
+      "arguments": {
+        "brand": "<brandId from search_brands>",
+        "maxDuration": 30,
+        "limit": 3
+      }
+    },
+    {
+      "scenario": "Compare references",
+      "tool": "compare_resources",
+      "arguments": {
+        "resourceIds": [
+          "<resourceId of first reference>",
+          "<resourceId of second reference>"
+        ]
+      }
+    },
+    {
+      "scenario": "Continue a screen search without changing its scope",
+      "tool": "search_screens",
+      "arguments": {
+        "app": "<appId from search_apps>",
+        "element": "<element from get_search_filters>",
+        "platform": "ios",
+        "limit": 4,
+        "diverse": true,
+        "cursor": "<nextCursor from previous matching search>"
+      }
+    }
+  ]
+}

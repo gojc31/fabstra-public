@@ -1,286 +1,67 @@
 # FabStra Lane B - Astra solo
 
-Contents: Lane B - Astra solo (one section: fan-out; 1 brief; 2 launch; Astra quota spent; 3 smoke gate; 4 review; 5 fix rounds and agreement; 6 report and log)
+Contents: Lane B - Astra solo (fan-out; 1 brief; 2 launch; Astra quota spent; 3 smoke gate; 4 review; 5 fix rounds and agreement; 6 report and log)
 
-Reached from: fabstra SKILL.md - "astra solo", "let Astra design and build", or a count of Astras
+Reached from: fabstra SKILL.md - "astra solo", "let Astra design and build", or a count of Astras. History: `archive/2026-12-04-lane-b-history.md`.
 
-Related:
-> The transport and the crew table are in transport.md; quota fallbacks are in quota.md.
-> the Phase 3 proxy command with -> transport.md
-> the same Phase 3 review spec -> specs.md
-> (rule 3: context budget, not read caps) -> the root SKILL.md
-> (rule 2: specs carry the decisions that must not drift) -> the root SKILL.md
-## Lane B - Astra solo (Astra designs and builds, Sol and Fable review)
+## Lane B - Astra solo (Astra designs and builds; fresh Opus 5.6 + Neon review)
 
-Use this lane only when the user named Astra as the builder (Phase 1 lane
-choice). Astra owns the design; you own the brief, the smoke gate, the
-review, the arbitration, the logbook, and the report. Fable still never
-writes code. Lane A's Phase 1b is skipped here on purpose: Astra's design
-is the design review, and one Astra session costs less than two. Lane B's
-only transport is the proxy: the part-2 launch command and the Phase 3 proxy
-review command. Never the Codex transport, never `CODEX_DIRECT=1` or the
-`codex-pro` shim, whatever the Lane A fallback text or the routing policy
-in transport.md says. Nothing listening on 8317: run
-`powershell -NoProfile -File '$MODEL_ROUTER_HOME/scripts/start-proxy.ps1 (start-proxy.sh on Mac/Linux)'` (it exits 1 naming the port and exe when it cannot start), retry once, then stop
-and tell the user - there is no other door in this lane. The fast pin has no
-effect here (proxy transport): log "fast requested, no effect in Lane B" and
-say so in the report rather than switching lanes for it.
+Use only when the user named Astra as builder (Phase 1 lane choice). Astra owns design; lead owns brief, smoke gate, review, arbitration, logbook, and report. Phase 1b is skipped on purpose (Astra's design is the design review).
 
-**Fan-out - "spawn 3 astra subagents", "a few astras on this", "astra x3".**
-The user gives a goal and a count and never writes a brief; you turn the
-count into N briefs. Slice the goal into disjoint pieces - disjoint means no
-two slices edit the same file or interface. Where two pieces overlap, merge
-them into one slice, or run the second after the first lands with its diff
-cited in the brief. Fewer slices than the count asked for is the normal
-outcome; the report names the seam that forced it. Each slice is a full
-part-1 brief with its own `<name>` and design file and without the delegation
-clause: every Astra works alone, so each launch drops `Agent` and the three
-`ANTHROPIC_DEFAULT_*_MODEL` variables. Effort xhigh; a user effort word pins
-as always (never below xhigh on a build in the xhigh six, never below high on a client-facing release), and `max` or `ultra` is logged with its token count, because
-either costs several times more per slice and `ultra` spawns children on its
-own. At most 3 launches in flight, one background Bash call each per part 2;
-the rest queue and start as slots free. Smoke-gate each slice as it lands
-(part 3), then run one review round (part 4) over the merged result with
-every slice's design file in `<context>`, findings tagged by slice in the
-ledger; a fix round (part 5) goes to that slice's own builder session.
-Budget: a solo xhigh Astra slice ran 2-3M input tokens on 2026-09-05, so
-three slices cost about one `max` run with children.
+**Transport (JC 2026-12-03: native Codex homes only):** in T3 (`surface=t3`) on a `full-access` thread (`orchestrator_capabilities`), launch via `delegate_task` on the instance of the home `codex-fast-home build` prints (`t3-code.md`, "Codex instances"). Any other T3 thread (auto/restricted/imported/MCP-launched) and every non-T3 session runs native companion `task --write` on that home (exit 3 -> "Astra quota spent" -> Claude builders). Both use `gpt-6.3-astra` at `xhigh` (part 2). Reviewer C = fresh Opus 5.6 (part 4).
 
-**1. The brief (you write it, `<scratch>/astra-solo-<name>.md`).** A brief,
-not a blueprint - state the problem and the contract, leave the structure to
-Astra. It contains, in order: the goal in two lines; what done looks like as
-numbered, testable acceptance criteria; the stack and every hard rule not
-already in the project's CLAUDE.md (CLAUDE.md itself loads - see the command);
-the files and areas in scope and what not to touch; the nearest existing
-pattern to match, cited file:line from your own reads (rule 2); the
-test command; this contract, verbatim; and last the "What I will check"
-line. The contract carries the GPT-6.2 rules that bind a builder (specs.md,
-"GPT-6.2 seats - prompting rules": rules b, e, f, g, i, worded as specs.md's
-Codex-side lines) because the brief is sent as-is:
-"You own the design. If this brief carries a `## Design (from design-pass)`
-block, that block is settled visual direction from Claude Opus 5.5, the
-user's design lead (2026-09-23): design and build to it; do not redesign it.
-Before writing any code, write it down at
-`.fabstra/DESIGN-<name>.md` in the project: structure (files, functions,
-signatures, call sites), data shapes, the logic decisions for every edge
-case, error path, empty state, retry and idempotency question, and how each
-acceptance criterion is verified, including at least one negative case.
-Then implement it. Preserve the behavior existing callers rely on. The
-acceptance criteria and the test command this brief names are the tests it
-requests; beyond them, add a new test only when the repository requires it
-or one is needed to catch a specific regression the existing tests would
-miss. Write readable code: fewer lines, short names, minified formatting or
-dense one-liners are not substitutes for simplicity. Avoid unnecessary
-indirection and abstraction. Do not end your turn on a suggested next step,
-a plan, or a question about a routine decision when an authorized next step
-exists: take it within this brief's scope and list every assumption you made
-in the design file. Stop only for a significant scope change, a concrete
-block, a decision the user must make, or an irreversible or destructive
-action; this brief stands in for the user, so report those as NEEDS_CONTEXT
-or BLOCKED, and a brief that contradicts the repository as NEEDS_CONTEXT. You
-are done when every acceptance criterion passes and the test command is
-green, not at a first implementation. A pre-existing
-bug or an unrequested extension goes in your report as a follow-up, not in
-the change. The checks that judge the build (the tests the brief names,
-lint, type and CI configuration, hooks, REVIEW.md) stay as they are unless
-the brief names them. A flaky test gets its root cause fixed; retrying,
-sleeping or skipping hides the failure, so one you cannot fix stays in place
-and goes in your report. This machine is shared: consider how many builds or
-tests run at once and leave CPU and memory for other work. Before your
-report, stop every background command you started and remove the temporary
-files you created. End the report with exactly one status: DONE
-/ DONE_WITH_CONCERNS / NEEDS_CONTEXT / BLOCKED - plus changed paths, the
-verification commands you ran this session, and the tail of their output,
-and one line reading exactly `delegation: none` or `delegation: <N> Agent
-calls succeeded`. Write the report self-contained and anew for the
-orchestrator who reads it, with no shorthand carried over from your
-reasoning, tool calls or sub-agent messages."
-Then end the brief with the "What I will check" line (rule a), filled in:
-`What I will check: <the acceptance criteria by name, what counts as finished, and where the review will be exhaustive - the callers, invariants and bug classes it tests first>.`
-The report format is the status, paths, verification and delegation lines
-above; it has no line cap (GPT-6.2 writes concisely by default, and a cap
-works against a self-contained report, rules g and h). Any further working
-or completion rule goes in specs.md, "GPT-6.2 seats - prompting rules", not
-in this template.
-A user-facing surface in the task: get the `## Design (from design-pass)`
-block from `model-router:designer` first (client briefs as given, client-E
-included - JC 2026-10-31) and paste the block into the brief.
-Optional delegation clause, add it only when the task has genuinely disjoint
-slices: "The Agent tool is available; on this session `model: "opus"`,
-`"sonnet"` and `"haiku"` all resolve to GPT-6.2 Sol. Delegate only
-disjoint slices, pass each its slice of your design file verbatim, and
-verify their work yourself. Every Agent call passes `effort: "xhigh"`. Before every Agent call append one line - ISO
-time, model, slice - to `.fabstra/DELEGATION-<name>.log`; that log is the
-provenance record if this session is cut off. If an Agent call errors,
-continue solo." The lead writes the brief's effort word in place of xhigh
-when the user pinned one (never below xhigh on a build in the xhigh six, never below high on a client-facing release). Mark it
-UNVERIFIED in the logbook the first time it runs (the haiku mapping rides
-`--settings` because `~/.claude/settings.json` pins
-`ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5` and user-settings env beats
-a shell variable - verified 2026-10-08 on CLI 2.1.289; a `--settings` flag
-beats user settings): Agent-tool delegation
-through the proxy has not been exercised as of 2026-09-05. A successful
-delegation puts Sol-authored code in the build, which changes the reviewer
-seat (part 4). A Sol child inherits the Astra session's environment, so it
-runs with Astra's 272k window (`CLAUDE_CODE_MAX_CONTEXT_TOKENS=272000`), not
-Sol's 500k (transport.md, Model pins): accepted for a slice; a slice that
-needs Sol's own window is not delegated.
+**Fan-out ("spawn 3 astra subagents", "a few astras on this", "astra x3").** Turn user's goal + count into N briefs on **disjoint** slices (no shared files or interfaces; merge overlapping slices or sequence with cited diff; fewer slices than asked is normal — name the seam in report). Each slice gets a full part-1 brief with its own `<name>` and design file and the work-alone line (no delegation clause). Effort `xhigh` (user effort word pins; floors in part 2; `max`/`ultra` T3-only — log token count since cost multiplies and `ultra` spawns children). Max 3 in flight (1 background call each; queue rest). Smoke-gate each slice as it lands (part 3), then 1 merged review round (part 4) carrying all slice design files in `<context>` with findings tagged by slice; fixes (part 5) return to each slice's builder. Budget: 3 slices ≈ 1 `max` run with children.
 
-**2. Launch (one Bash call, `run_in_background: true`, timeout 3400000 (above the child's `timeout 3300`; see transport.md, design call), cwd =
-the project directory).** Run `proxy-pin status` and note it in the logbook;
-the standing pin is `both` and this lane never changes it.
-Before the launch, a non-git project copies its judging checks (the tests and
-fixtures, lint, type and CI configuration, hooks) and REVIEW.md to
-`<scratch>/fabstra-prebuild/`, with each verify skill's
-`checklist.md`: the base for part 3's judging-checks diff and
-part 4's reviewer diff.
-If it reads `team`, log that and continue - every login except the Pro one
-still serves Astra. Then:
+**1. The brief (`<scratch>/astra-solo-<name>.md`).** Problem + contract, not blueprint. Order: (a) 2-line goal; (b) numbered, testable acceptance criteria; (c) stack + every hard rule not in project `AGENTS.md` (Codex reads `AGENTS.md`, not `CLAUDE.md`/skills/hooks — copy CLAUDE.md-only rules in); (d) in-scope files/areas + what not to touch; (e) nearest existing pattern cited `file:line` from lead's reads (rule 2); (f) test command + how local/isolated was verified (no evidence -> name read-only checks and note real suite needs JC go); (g) user-facing surfaces: **required** `## Design (from design-pass)` block per `phases.md` Design & UI/UX (client briefs as given, client-E included — JC 2026-10-31); (h) verbatim contract below + verbatim "Automatic Unslop" clause from `specs.md`; (i) optional Hill-climb block; (j) delegation or work-alone line; (k) `"What I will check:"` line (rule a). No report line cap (`specs.md` GPT rules g/h).
 
+Verbatim contract (carries `specs.md` GPT rules b/e/f/g/i + "Replace, don't pile on"):
+> You own the design. If this brief carries a `## Design (from design-pass)` block, that block is settled visual direction from design-pass: design and build to it; do not redesign it. Before writing any code, write it down at `.fabstra/DESIGN-<name>.md` in the project: structure (files, functions, signatures, call sites), data shapes, the logic decisions for every edge case, error path, empty state, retry and idempotency question, and how each acceptance criterion is verified, including at least one negative case. Then implement it. Preserve the behavior existing callers rely on. The acceptance criteria and the test command this brief names are the tests it requests; beyond them, add a new test only when the repository requires it or one is needed to catch a specific regression the existing tests would miss. Write readable code: fewer lines, short names, minified formatting or dense one-liners are not substitutes for simplicity. Avoid unnecessary indirection and abstraction. Do not end your turn on a suggested next step, a plan, or a question about a routine decision when an authorized next step exists: take it within this brief's scope and list every assumption you made in the design file. Stop only for a significant scope change, a concrete block, a decision the user must make, or an irreversible or destructive action; this brief stands in for the user, so report those as NEEDS_CONTEXT or BLOCKED, and a brief that contradicts the repository as NEEDS_CONTEXT. You are done when every acceptance criterion passes and the test command is green, not at a first implementation. A pre-existing bug or an unrequested extension goes in your report as a follow-up, not in the change. Replace, don't pile on: when your change makes code obsolete, remove it in the same change, inside the files this brief puts in scope - the old version beside its replacement, the functions, imports, flags and app settings only it used, a temporary workaround. Search for remaining users first. Code stays, and your report names it, when a caller, a test, stored data or this brief still needs it, when you cannot show that nothing outside the repository uses it, or when it sits in a file outside that scope. Code that was already dead before this brief is a follow-up in your report. The checks that judge the build (the tests the brief names, lint, type and CI configuration, hooks, REVIEW.md) stay as they are unless the brief names them. A flaky test gets its root cause fixed; retrying, sleeping or skipping hides the failure, so one you cannot fix stays in place and goes in your report. This machine is shared: consider how many builds or tests run at once and leave CPU and memory for other work. Before your report, stop every background command you started and remove the temporary files you created. End the report with exactly one status: DONE / DONE_WITH_CONCERNS / NEEDS_CONTEXT / BLOCKED - plus changed paths, the verification commands you ran this session, and the tail of their output, and one line reading exactly `delegation: none` or `delegation: <N> Agent calls succeeded`. Write the report self-contained and anew for the orchestrator who reads it, with no shorthand carried over from your reasoning, tool calls or sub-agent messages.
+
+Optional **Hill-climb block** (JC 2026-12-08; opt-in ONLY for scalar-metric optimization — eval accuracy, extraction yield, p95 latency, algorithm/prompt benchmarks — never binary CRUD/features), pasted right above `"What I will check:"`:
+> **Hill-climb contract:** Optimize `<metric name>` measured strictly by `<frozen local eval/benchmark command>` (baseline: `<score>`, target: `<target>`). Hard non-regression guardrails: `<tests/invariants that must stay 100% green>`. Move forward at a strong pace — prioritize structural, algorithmic, and high-leverage changes over micro-optimizations; discard any attempt whose gain is below `<min delta, e.g. +1.5% / -5% p95>` or that regresses a guardrail. Log every iteration (`# | lever | score before -> after | kept/reverted`) in `.fabstra/HILLCLIMB-<name>.md`. Stop when `<target>` is met, after `<N, default 6>` iterations, or after 2 consecutive iterations below `<min delta>`. The eval harness, dataset, and guardrails are frozen and read-only; the lead/reviewer will verify your final result against a held-out check.
+
+Optional **delegation clause** (genuinely disjoint slices only; replace effort if user pinned one):
+> Sub-agents are available: spawn your Codex home's `terra` or `luna` agent. Delegate only disjoint slices, pass each its slice of your design file verbatim, and verify their work yourself. Every spawn runs at high effort (medium for luna). Before every spawn append one line - ISO time, agent, slice - to `.fabstra/DELEGATION-<name>.log`; that log is the provenance record if this session is cut off. If a spawn errors, continue solo.
+
+Without delegation clause, end contract with: `"Work alone: spawn no sub-agents."`
+Final line: `What I will check: <acceptance criteria by name, what counts as finished, and where review will be exhaustive - callers, invariants, bug classes tested first>.`
+
+**2. Launch (cwd = project directory).**
+Non-git pre-build snapshot: copy source tree (no dependency folders), judging checks (tests/fixtures, lint/type/CI configs, hooks), `REVIEW.md`, and verify skills' `checklist.md` to `<scratch>/fabstra-prebuild/` (base for parts 3, 4, and growth stop). Run Codex write probe on target home first (`transport.md` / `t3-code.md`).
+
+- **Native companion** (background Bash, `timeout: 3400000`, `$C` in `transport.md`):
 ```bash
-KEY=$(proxy-key) || exit 1
-CLAUDE_CODE_MAX_CONTEXT_TOKENS=272000 ANTHROPIC_BASE_URL=http://127.0.0.1:8317 ANTHROPIC_AUTH_TOKEN="$KEY" ANTHROPIC_DEFAULT_OPUS_MODEL=gpt-6.2-sol ANTHROPIC_DEFAULT_SONNET_MODEL=gpt-6.2-sol ANTHROPIC_DEFAULT_HAIKU_MODEL=gpt-6.2-sol timeout 3300 claude -p --model gpt-6.2-astra --settings '{"env":{"ANTHROPIC_DEFAULT_HAIKU_MODEL":"gpt-6.2-sol"}}' --effort xhigh --max-turns 200 --permission-mode acceptEdits --allowedTools "Read,Grep,Glob,Edit,Write,MultiEdit,Bash,Agent,Skill,TodoWrite" --output-format json < <scratch>/astra-solo-<name>.md > <scratch>/astra-solo-<name>.md.out 2>&1
+H='<home>'; echo "home=$H"   # the home the write probe checked, never a second pick
+O=$(CODEX_HOME="$H" CODEX_DIRECT=1 node "$C" task --background --fresh --write --model gpt-6.3-astra --effort xhigh --prompt-file <scratch>/astra-solo-<name>.md); L=$?; printf '%s\n' "$O" | tee <scratch>/astra-solo-<name>.job.txt
+J=$(printf '%s\n' "$O" | grep -oE "task-[a-z0-9]+-[a-z0-9]+" | head -1)
+[ "$L" = 0 ] && [ -n "$J" ] || { echo "launch failed - alternate-home row"; exit 4; }; echo "job=$J"
+CODEX_HOME="$H" CODEX_DIRECT=1 node "$C" status "$J" --wait --timeout-ms 3300000 --poll-interval-ms 30000 --json
 ```
+  Fetch report: `CODEX_HOME="$H" CODEX_DIRECT=1 node "$C" result "$J"` (same cwd). Log `home=<home>`.
+- **T3 child (`full-access` thread only):** `delegate_task` to the instance of `codex-fast-home build` (`orchestrator_capabilities`, logged), `model: "gpt-6.3-astra"`, `reasoningEffort: "xhigh"`, `runtimeMode: "full-access"`, brief as `task` with absolute paths + explicit `cd`. Launch failure -> next instance -> native companion.
 
-`CLAUDE_CODE_MAX_CONTEXT_TOKENS=272000` pins GPT-6.2 Astra's Codex window
-(transport.md, Model pins). A cooling or model-rejected seat hops by the hop
-rules there; this lane's only home is the router (the proxy), so each
-model's pairs are its 6.2 id and its fallback pin there. An Astra builder
-rejected on every pair is handled like "Astra quota spent" below (Sol builds
-solo, logged "Sol built solo, Astra rejected on every pair"). Reviewer S
-takes its own fallback pin (hop rule 2) but never hops to Astra (Astra never
-reviews its own build) and never enters the "Reviewer fallback" table: a Sol
-that is cooling, or rejected on every pair, leaves Reviewer S unavailable
-(part 4).
+Cooling/model-rejected hops follow `transport.md` Model pins over native homes (T3 child = its home). All homes reject Astra -> same stop rule as quota exhaustion. No Sol swap.
 
-No `--bare`: the project's CLAUDE.md chain, skills, and hooks load exactly
-as they do for a Claude session, which is the point of building in this
-harness. Add `--strict-mcp-config` when the task needs no MCP server; it
-skips every configured server and cuts startup time. Keep `Agent` in `--allowedTools`, and the three `ANTHROPIC_DEFAULT_*_MODEL` variables, only when the brief carries the delegation clause; otherwise drop both from the command, so an uninvited delegation cannot happen. The variables exist only so an Agent call inside the session resolves to Sol instead of a Claude id the proxy cannot serve; they apply to this call alone. Those Agent calls carry an explicit `effort` (the delegation clause) rather than rely on inheritance. Effort: xhigh for builds; `max` only for a final
-review - on 2026-09-05 a max-effort Astra build spent its first ten minutes
-reading every test file. A user effort word in the brief pins this call like
-any other, except that a build in the xhigh six stays at xhigh and a client-facing release at high or above. `--output-format json` with the spec fed on stdin (`< spec.md`,
-so stdin reaches EOF) is what stops the nested `claude -p` from hanging
-after it prints; the spec is not a command-line argument, so its length
-is not capped (a 40 KB spec has passed); the report is
-the `result` field of the last JSON line in the `.out` file. If the 3300 s timeout ends the run, the files Astra wrote are still on disk:
-read `.fabstra/DESIGN-<name>.md` and the working tree, then relaunch with a
-brief that says "continue from the design file; do not redesign" - never
-relaunch the original brief blind. Before relaunching, read
-`.fabstra/DELEGATION-<name>.log`: any line means Sol-authored code is in the
-build; if `Agent` was in that launch's `--allowedTools` and the log cannot be read, treat it the same. Write `delegation: <N> Agent calls in a prior session` into the continuation brief - or `delegation: unknown (log unreadable), treat as delegated` when the count cannot be established - so the next report carries it forward;
-the active reviewer set (part 4) then shrinks to Reviewer C. At most two
-continuation launches per run (three sessions in all): a third timeout stops
-the run - log the design file and the working tree state and escalate to
-the user; continuations do not consume review rounds, which is why they
-need their own ceiling. Write the next spec or the review skeleton while
-Astra works; never leave the run in flight when the session ends.
+**Effort:** `xhigh` default; no Astra self-review. **`persistent`** (T3 `reasoningEffort: "persistent"` on `gpt-6.3-astra`, or `CODEX_ALLOW_MAX=1` on CLI — up to 24h self-managed iterate/verify/rest loop) is **opt-in ONLY** for hill-climb/eval loops, overnight migrations, visual/video polish loops, or when JC explicitly asks for `persistent` / `/goal` (never for Phase 1b gates, Phase 3 reviews, `astra x3` fan-out, or live client writes; log token burn). User effort word pins, except xhigh-six floor = `xhigh` and client-facing release floor = `high`.
 
-**Astra quota spent** (429 "cooling down" or "usage_limit_reached", per the
-"how to read it" list in quota.md). Before any code landed: the same command
-with `--model gpt-6.2-sol`, the same `--effort` and `CLAUDE_CODE_MAX_CONTEXT_TOKENS=500000` in place of 272000 in the env prefix (a hop: transport.md, Model pins) - Sol builds solo in the same
-lane - logged "Sol built solo, Astra quota spent". Mid-build: Sol continues
-from the design file with the continuation brief ("continue from
-`.fabstra/DESIGN-<name>.md`; do not redesign"), same log line - never the
-original brief. Once Astra is out it stays out for this run: every later fix
-round goes to Sol the same way. In both cases the review is a single fresh Fable (Reviewer C) - Sol never reviews
-Sol - and the report says consensus was reduced to one reviewer because Sol
-built. Sol cooling down on every login as
-well: no model swap supplies capacity, because Astra and Sol draw on the
-same per-account windows - stop, log it, and tell the user when the windows
-reset (each account's `chatgpt.com/backend-api/codex/usage` gives the time).
+**Timeouts & continuations:** If 3300 s wait ends still running, re-issue `status --wait` once. Second timeout (or T3 child >55 min): cancel (`node "$C" cancel "$J"` or `task_cancel`), read `.fabstra/DESIGN-<name>.md` + working tree, relaunch with `"continue from the design file; do not redesign"` (never relaunch original brief blind). Before relaunching, check `.fabstra/DELEGATION-<name>.log`: any line (or unreadable log when delegation clause was included) -> note `delegation: <N> Agent calls in a prior session` (or `delegation: unknown (log unreadable), treat as delegated`) in continuation brief; keep fresh Opus 5.6 review. Max **2 continuations** (3 sessions total); 3rd timeout stops and escalates to JC. Draft review skeleton while Astra works; never leave run in flight at session end.
 
-**3. Smoke gate (you).** When the report lands, verify it in one batched Bash
-call of targeted slices (rule 3: context budget), confirm
-`.fabstra/DESIGN-<name>.md` exists and names every changed file, then run
-the project's real build and test suite once, plus phases.md "Phase 2"
-smoke gate's app check (the verify skill, else the run recipe, and the
-verify-skill offer when none exists) and its judging-checks diff. A broken gate goes back to
-the solo builder (Astra, or Sol once Astra is out) as a fix round (part 5),
-not to the reviewer.
+**Astra quota spent** (usage-limit error on every reachable home per `quota.md`): No Sol swap (Sol retired 2026-12-12). Claude builders take over: before code landed -> Lane A; mid-build -> continue under Lane A from `.fabstra/DESIGN-<name>.md` (review/re-gate per `transport.md` "Reviewer fallback"). Log and report reset time (`chatgpt.com/backend-api/codex/usage`).
 
-**4. Review - two reviewers, the lead rules on every finding.** The ACTIVE REVIEWER SET is
-normally two seats, run in parallel on the same build with the same Phase 3
-review spec: Reviewer S, Sol at xhigh through the proxy (the Phase 3 proxy
-command with `--model gpt-6.2-sol --effort xhigh` and its 500000 context
-variable; ledger ids `S<n>`; named S, not B, because Reviewer B is the
-cooldown seat after a Claude build, transport.md), and Reviewer C, a fresh
-Fable 5.2 at high, or xhigh on a build in the xhigh six, on both transports (Reviewer C: fable-review.py on plan credits, then the credits pool, then `model-router:reviewer` (Opus 5.5 fallback) - transport.md, "Reviewer C on credits (fable-review.py)" - at that effort,
-the spec verbatim). Launch both in the same message. Give each seat its own
-findings file: substitute `fabstra-review-findings-sol.md` and
-`fabstra-review-findings-fable.md` for the spec's `fabstra-review-findings.md`
-so parallel saves never overwrite each other. Front-load each spec's
-`<context>` block with the diff (`git diff <base>` plus every untracked
-file's contents; a non-git project: the diff against `<scratch>/fabstra-prebuild/`
-for the files copied there (part 2) plus the full text of every other changed file) and the full text
-of `.fabstra/DESIGN-<name>.md`, so both grade the code against the design
-the builder committed to. Neither reviewer sees the other's report. Astra
-never reviews its own solo build; Astra's reviewer seat is for Lane A only.
-The set shrinks to Reviewer C alone - logged "consensus reduced to one
-reviewer" - when Sol built or continued the build under the quota rule, or
-when `.fabstra/DELEGATION-<name>.log` has any line or the report's
-delegation line says any Agent call succeeded: Sol never reviews
-Sol-authored code. When Sol is unavailable for Reviewer S (cooling, or
-rejected on every pair: transport.md, hop rules), log Reviewer S
-"unavailable (Sol <reason>)" and run the round with the single Reviewer C
-already in the set, plus Reviewer G in round 1; no second fresh Fable is launched, and
-the report says consensus was reduced to one reviewer because Sol was
-unavailable. Wherever parts 5 and 6 say "the reviewers" or "the active
-set", they mean this set as it stands, recomputed after every round: the
-rebuttal re-check and the re-review apply to the reviewers that actually
-ran. Two
-reviewers cost twice the review time and quota; that is the user's choice
-(2026-09-05) for this lane, do not skip one to save time. Log the seats,
-their durations, and why any seat was skipped. In round 1, launch
-Reviewer G (Neon, Carbon spare, excluded builds too with no spare; pro-consult.md, "Reviewer G"; in T3 only on t3-code.md's "Paid Reviewer G in T3" cases) in the same message as
-Reviewers S and C; a re-review round launches no Neon seat (JC 2026-11-23; Lane B has no stand-in). It sits outside the active set, its rows are `G<n>`
-findings ruled like S's and C's once you confirm each against the code (an
-unconfirmed one is WITHDRAWN with one line, except a credible safety-invariant breach you cannot safely verify, which goes to JC - phases.md "Phase 4", fix threshold; a confirmed one is tagged `G`,
-part 5), and a skipped or failed launch never blocks.
+**3. Smoke gate (lead).** Batch-verify report with targeted slices (rule 3), confirm `.fabstra/DESIGN-<name>.md` exists and names all changed files, run real build/tests once if local/isolated is verified in brief (else read-only checks + note JC approval needed), plus `phases.md` Phase 2 app check (`verify` skill / run recipe / verify-skill offer), judging-checks diff, and dead-code check. Broken gate -> fix round to Astra (part 5), never to reviewer.
 
-**5. Fix rounds and agreement (the solo builder fixes its own design).** The
-SOLO BUILDER is Astra, or Sol once Astra is out under the quota rule. The
-logbook's findings ledger - not any model's report - is the record of
-agreement. (a) Merge: collapse duplicates (same file and defect), tag every
-finding by source - S, C, `G` (a Reviewer G `G<n>` row you confirmed;
-pro-consult.md, "Reviewer G"), or a combination such as S+C or
-S+G - and enter each in the ledger as OPEN. Then, before any brief: apply the fix threshold of phases.md "Phase 4" (JC 2026-11-23): a finding whose `breaks` target and proof you have not confirmed is WITHDRAWN there as a follow-up and never reaches the builder, except a credible safety-invariant breach you cannot safely verify, which goes to JC (same section); beyond that, the lead may WITHDRAW a finding at any stage with one logged line of reason; unanimity is not required. (b) Send
-every open finding that passed the threshold and is not ESCALATED to the solo builder, verbatim, tagged, with its bug class and the check its fix must satisfy (the fix-packet rule of phases.md "Phase 4"), in a new brief:
-"these findings are against your design at `.fabstra/DESIGN-<name>.md`;
-answer each one FIXED (with the verification you ran) or REBUTTED (with
-evidence); for each finding's bug class, grep the build's files and fix
-every instance, listing each one, except the findings and instances listed under "blocked, no action"; keep the design file current; report the same way" - the brief lists there every ESCALATED finding and its instances unless JC authorised that named attempt, launched
-with the part-2 command (a new session - the findings live in the brief).
-The builder may not drop a finding silently: an unanswered finding is
-REBUTTED without evidence and stays OPEN. (c) Close the ledger: FIXED stays
-OPEN until confirmed under (e), then FIXED. REBUTTED on an S+C
-finding is real unless the rebuttal shows a fact both reviewers got wrong -
-you rule and log why: WITHDRAWN ("ruled by orchestrator") or OPEN for the
-next brief. REBUTTED on a single-source S or C finding earns one re-check: send the finding, the rebuttal, and its evidence to the reviewer that raised it - or, if that seat has since left the active set (Sol, once Sol built or continued the build or a delegation landed, or while Sol is unavailable, part 4), to the fresh Fable in its place - on that seat's own transport, read-only, asking for WITHDRAWN or HELD with a reason; WITHDRAWN closes it; HELD means you rule and log why: WITHDRAWN or
-OPEN. A combined S+G or C+G finding is re-checked by its S or C seat the
-same way; an S+C+G finding is ruled like S+C. REBUTTED on a `G`-only finding
-has no reviewer to re-check it: you rule on your own re-check of the
-evidence, with one logged line - WITHDRAWN or OPEN. Its FIXED is confirmed
-as for every finding, under (e). Each finding gets at most one re-check and at most two fix briefs;
-after that it is ESCALATED - it goes to the user with each party's
-position; a finding whose two fix briefs both failed also carries its history, your re-diagnosis and the Pro consult's advice or why Pro was skipped (phases.md "Phase 4", finding ceiling). You never edit a builder's report: withdrawals live in the
-ledger, and the next fix brief lists them under "withdrawn, no action" so
-the builder's next report can carry them. (d) A Claude builder takes a fix
-only when it needs something the solo session cannot reach (a plugin skill
-with `disable-model-invocation`, a Claude-only MCP tool); log it. It is
-re-reviewed or verified like any other change, under (e) - Sol reviewing
-Claude-written code is a cross-family check, so the set does not shrink for
-it. (e) Re-run the smoke gate after every code-changing round. This is the one trigger and confirmation rule that (c), (d) and (f) point to. Rounds 2-3: re-run the ACTIVE REVIEWER SET (part 4, recomputed) - round 2 on the full build (`scope=full`), round 3 on the changes since the last reviewed state (`scope=diff`), by the scope rules of phases.md "Phase 4"; each seat's spec carries `<prior_findings>` from this ledger under the round rules, ledger transitions and PRE-EXISTING routing of phases.md "Phase 4", and its `VERIFIED FIXED: <id>` lines are the confirmation. Reviewer G runs in no re-review; its rows never confirm a fix. The review cap of phases.md "Phase 4" holds here: 3 rounds (JC 2026-11-23), 5 on an excluded-category build (JC 2026-11-24). An excluded build's round 4 or 5 runs only when a claimed P1 fix passes its failing check (you check it), and then by one seat on the round's changes: Reviewer S when Sol is eligible in the recomputed set, else Reviewer C (part 4's C-only fallback, xhigh on the xhigh six, else high, on both transports); no second seat, no Neon; that seat's `VERIFIED FIXED` lines confirm. A code-changing round with no re-review - past the cap, or an excluded build's fix round after round 3 with no qualifying P1 (the build stays under its cap; a later qualifying P1 fix brings round 4 or 5: phases.md "Phase 4") - is closed by the lead's own verification (the failing check now passes, confirmed with a targeted slice), which stands in for the confirmation in (c) and (f), and gets the Hydrogen fix check once its smoke gate passes (pro-consult.md, with its own eligibility and skip rules; snapshot before the fix brief launches). A round past the cap runs only on JC's go (one per go), by the active set (excluded: the one-seat rule above). The cap gives no finding an extra attempt. The per-finding ceiling ((c) above) comes first: once a finding's two fix briefs are spent, it is ESCALATED, not fixed, and the lead's verification stands in only for a fix JC then orders that no round re-reviews. (f) SHIP GATE = the lead's verdict: the ledger shows every finding FIXED (confirmed under (e)), WITHDRAWN (by the lead, one logged line), or ESCALATED to the user; in rounds 1-3 every seat of the active set still runs (both, unless part 4 reduced it to Reviewer C) and re-reviews every code-changing round; an excluded build's rounds 4-5 follow the one-seat rule of (e). A taste-only finding against the Design block is WITHDRAWN by the
-orchestrator with one line (the arbitration rule in phases.md) and never goes
-back to the solo builder; a feasibility finding against it is handled like
-any other. An ESCALATED finding blocks shipping until the user rules; only a fix JC orders returns it to OPEN under its own id with its history, its brief count never reset, and a failed ordered fix is ESCALATED again; JC's go for a further round alone lets the reviewers check it (its `<prior_findings>` row reads `ESCALATED - review only`) and puts it in no fix brief (phases.md "Phase 4", review cap).
-Nothing ships without this gate. Ceilings: findings count not dropping
-means the design is wrong - stop and escalate with the full history.
+**4. Review (cross-family; lead arbitrates).** Astra never reviews its own build (Sol retired). Active reviewer set = **Reviewer C** (fresh Opus 5.6 at `high`, `xhigh` on xhigh-six, via `fable-review.py` -> credits pool -> T3 Max rotation -> `model-router:reviewer`), paired in **round 1** with **Reviewer G / AG** (Gemini 4 Neon; `pro-consult.md` / `t3-code.md`) in the same message. Save Reviewer C findings to `fabstra-review-findings-fable.md`. Front-load `<context>` with full diff (`git diff <base>` + untracked files; non-git: diff vs `<scratch>/fabstra-prebuild/` + full changed files) AND full `.fabstra/DESIGN-<name>.md`. Re-review rounds launch Reviewer C alone (no Neon seat; no stand-in). Log seats, durations, skips.
 
-**6. Report and log.** The report names the lane, the builder model
-and effort, the smoke-gate result, both reviewer seats and their durations
-(or why one was skipped), agreement reached yes/no, findings by source (S,
-C, `G`, or a combination such as S+C or S+G) with each marked FIXED, WITHDRAWN, or ESCALATED, whether the proxy pin
-was restored, and anything open. The commit stamp and the REVIEW.md rule and
-checklist row proposals of phases.md "Phase 4" apply to Lane B as written there.
+**5. Fix rounds & agreement.** Logbook findings ledger is the sole record of agreement.
+- **(a) Merge & filter:** Collapse duplicates (same file/defect), tag source (`C`, confirmed `G`, or `C+G`), enter `OPEN`. Apply `phases.md` Phase 4 fix threshold (`breaks`, `proof`, harm test) before any brief; lead may `WITHDRAW` any row with 1 logged reason.
+- **(b) Fix brief to Astra:** Send every threshold-passing, non-`ESCALATED` `OPEN` finding verbatim (tagged, bug class, required check per `phases.md` Phase 4) in a new part-2 session: `"these findings are against your design at .fabstra/DESIGN-<name>.md; answer each one FIXED (with verification ran) or REBUTTED (with evidence); for each finding's bug class, grep the build's files and fix every instance, listing each one, except the findings and instances listed under 'blocked, no action'; keep the design file current; report the same way"`. List `ESCALATED` items under `"blocked, no action"` (unless JC ordered that attempt) and withdrawn items under `"withdrawn, no action"`. Unanswered finding = unsupported REBUTTED -> stays `OPEN`.
+- **(c) Close ledger:** `FIXED` stays `OPEN` until confirmed under (e). `REBUTTED` on `C`/`C+G` gets 1 fresh-Opus re-check (log disposition); `REBUTTED` on `G`-only is ruled by lead (1 logged line: `WITHDRAWN` or `OPEN`). Ceiling: max 1 re-check + max **2 fix briefs** per finding (further attempts require JC's explicit authorization) -> `ESCALATED` to JC with history, re-diagnosis, and Pro consult advice/skip (`phases.md` Phase 4 finding ceiling). Never edit a builder's report.
+- **(d) Claude fix exception:** Only when fix requires Claude-only tooling (plugin skill with `disable-model-invocation`, Claude-only MCP); log it, verify/re-review under (e), apply `phases.md` pairing to Claude-only fixes (never show Astra its own changes).
+- **(e) Smoke gate & re-review rules:** Re-run smoke gate + growth count after every code-changing round; check growth stop + "same spot twice" before every fix brief (`phases.md` Phase 4).
+  - Rounds 2-3: re-run Reviewer C (`scope=full` round 2, `scope=diff` round 3) carrying `<prior_findings>`; `VERIFIED FIXED: <id>` confirms closure. No Reviewer G in re-reviews.
+  - Cap: **3 rounds** (**5** on excluded builds). Excluded rounds 4-5 run ONLY when a claimed P1 fix passed its failing check, by Reviewer C alone on round diff (`xhigh` on xhigh-six, else `high`).
+  - Code-changing round with no re-review (past cap, or excluded post-round-3 with no qualifying P1) -> closed by lead's targeted-slice verification (+ opt-in Helium/Hydrogen fix check only on JC's `"helium fix"`/`"hydrogen fix"`).
+  - Past-cap round requires JC go (1 per go, active/one-seat rule). Per-finding 2-brief ceiling always overrides cap (further attempts need JC's explicit fix go).
+- **(f) Ship gate:** Every ledger row `FIXED` (confirmed under (e)), `WITHDRAWN` (1 logged line; taste-only findings against Design block withdrawn immediately), or `ESCALATED` (blocks ship until JC rules; JC-ordered fix returns to `OPEN` under same id and re-escalates if it fails). Findings count not dropping -> design wrong -> stop and escalate with full history.
 
+**6. Report & log.** Name lane, builder model/effort, smoke-gate result, reviewer seats + durations/skips, agreement yes/no, findings by source (`C`/`G`/`C+G`) with disposition, Codex home/T3 instance per launch, and open items. Apply `phases.md` Phase 4 commit stamp, `REVIEW.md` rule proposals, and checklist row proposals.

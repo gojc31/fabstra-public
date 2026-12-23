@@ -1,0 +1,2 @@
+Job: you are the builder. A reviewer checked your implementation against the client's brief and wrote failing tests in findings/test_findings.py, one per claimed defect. Fix every claim that is right. If a claim contradicts PLAN.md, follow the reviewer: they saw the original brief. `python -m pytest -q tests findings` must pass at the end. Do not edit the existing tests.
+Reply with one line when done.

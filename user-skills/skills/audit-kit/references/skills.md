@@ -15,8 +15,10 @@ invocation history; run it first if this Claude Code has it.
 ## Checks
 
 1. **Usage.** `/skill-doctor`, where this Claude Code has it, is the
-   authoritative inventory and invocation history; where it and the script
-   disagree, it wins. `scripts/skill_usage.py` is a heuristic: run
+   authoritative inventory and context cost. Its use counts read only the
+   current login slot's config, so where `~/.claude-slots` holds several
+   slots, take use counts from the script, or sum `skillUsage` across every
+   slot's `.claude.json`. `scripts/skill_usage.py` is a heuristic: run
    `python scripts/skill_usage.py --days 30` from this skill's folder (a few
    minutes on a large transcript folder - run it in the background). It
    counts Skill tool calls and typed commands (a typed command counts only

@@ -1,0 +1,12 @@
+interface:
+  display_name: "Inspicado"
+  short_description: "Research real products and build better interfaces"
+  default_prompt: "Use $inspicado to find relevant product references, inspect them, and improve this interface using my existing design system."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "inspicado"
+      description: "Public Inspicado design-reference catalog"
+      transport: "streamable_http"
+      url: "https://inspicado.com/api/mcp"

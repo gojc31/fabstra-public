@@ -1,25 +1,48 @@
 user-skills export
-Exported: 2026-11-28
-Source: ~/.claude/skills and ~/.claude/agents on the author's machine. Those folders are not under version control, so there is no source commit; the commit in this repo that carries this export is its version.
+Exported: 2026-12-21
+Source: ~/.claude/skills, ~/.agents/skills, ~/.gemini/config/skills, and ~/.claude/agents on the author's machine. Those folders are not under version control, so there is no source commit; the commit in this repo that carries this export is its version.
 
-Skills (17):
+Skills (40):
+  ab-vote  (2 files)
+  anatomy  (88 files)
   audit-kit  (11 files)
+  auto-orchestrate  (3 files)
+  blast-radius  (3 files)
   brief  (1 files)
   bro  (1 files)
   careful  (3 files)
-  design-pass  (14 files)
-  doctor-plus  (1 files)
-  grilling  (2 files)
+  cinetic-studio  (25 files)
+  create-verification-skill  (1 files)
+  design-pass  (19 files)
+  doctor-plus  (2 files)
+  fde-agent-delivery  (1 files)
+  flight-deck  (1 files)
+  grilling  (3 files)
   hallmark  (109 files)
-  handoff  (2 files)
-  impeccable  (150 files)
-  prompt-master  (5 files)
+  handoff  (3 files)
+  harden  (2 files)
+  impeccable  (152 files)
+  inspicado  (13 files)
+  match-reference  (2 files)
+  maxout  (2 files)
+  nano-banana-parallax  (6 files)
+  nanolize  (1 files)
+  prompt-master  (8 files)
+  recall  (2 files)
+  reframe  (3 files)
+  scannable  (2 files)
   speed-pass  (6 files)
-  to-questionnaire  (2 files)
+  taste-copywriting  (2 files)
+  to-questionnaire  (3 files)
   triage  (5 files)
-  wait-what  (1 files)
-  wizard  (3 files)
-  writing-for-agents  (5 files)
+  unhobble  (4 files)
+  video-notes  (2 files)
+  wait-what  (2 files)
+  web-read  (1 files)
+  why  (1 files)
+  wizard  (4 files)
+  writing-for-agents  (6 files)
+  zoom-out  (4 files)
 
 Agents (2):
   automation-governance-architect.md

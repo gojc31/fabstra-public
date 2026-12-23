@@ -16,6 +16,7 @@ that want a plain yes/no.
 """
 import os
 import re
+from collections.abc import Iterator
 
 SKIP_DIRS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "jev-skip-dirs.txt")
 MAX_SCAN = 20000  # hooks send at most this many chars, so only this much is scanned
@@ -169,7 +170,9 @@ REDACTED = "[REDACTED]"
 #       are possessive, so the linear-time guarantee is unchanged. Strictly
 #       more text is masked than under 13, so persisted output from 13
 #       must not be replayed.
-SANITIZER_VERSION = 14
+#   15: scan each JWT header run once and mask the union of overlapping
+#       tokens. A cached v14 result could expose the second token's tail.
+SANITIZER_VERSION = 15
 
 # Git Bash renders "C:\x" as "/c/x"; a cwd in that form must still match a
 # listed Windows folder. POSIX has real "/c/..." paths, so this rewrite runs
@@ -197,6 +200,13 @@ class PolicyUnavailable(Exception):
 PEM_BEGIN_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
 PEM_END_RE = re.compile(r"-----END [A-Z ]*PRIVATE KEY-----")
 
+# A JWT header ends at the first dot. A single base64url run can contain
+# thousands of possible starts after "_" or "-". They all share the same
+# payload, so only the earliest start that fits the header bounds matters.
+_JWT_RUN = re.compile(r"eyJ[A-Za-z0-9_-]*+")
+_JWT_START = re.compile(r"(?<![A-Za-z0-9])eyJ")
+_JWT_TAIL = re.compile(r"\.[A-Za-z0-9_-]{20,16384}+(?:\.[A-Za-z0-9_-]{10,16384}+)?")
+
 SECRET_PATTERNS = [
     re.compile(r"sk-[A-Za-z0-9_-]{16,}"),
     # The three patterns below carry a trailing run so redact() masks the whole
@@ -207,50 +217,6 @@ SECRET_PATTERNS = [
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
     re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
     re.compile(r"xox[abp]-[A-Za-z0-9-]*"),
-    # A JWT never starts in the middle of a WORD, so the lookbehind ends the
-    # rescan that a run of "eyJaaaa..." near-matches used to start at every
-    # repeat: each inner "eyJ" there is preceded by a letter, so only the
-    # first repeat is ever a candidate start. It counts letters and digits
-    # only - "_" and "-" are punctuation in the text a reviewer pastes (a
-    # removed diff line "-eyJ...", Markdown emphasis "_eyJ..._"), and
-    # treating them as identifier characters hid a complete signed token.
-    # The segment runs are possessive; "." is outside their class, so the dot
-    # that ends the first segment is still found.
-    # The HEADER minimum is 14 characters after "eyJ", not 20: the shortest
-    # real protected header is `{"alg":"HS256"}` ("typ" is optional), which
-    # encodes to the 20-character "eyJhbGciOiJIUzI1NiJ9" - three short of the
-    # 23 the old run demanded, so a complete signed token with ordinary
-    # indented claims was invisible. `{"alg":"none"}` encodes to 18, so 14 is
-    # the safe floor.
-    # The THIRD segment is masked as well: a signature alone is useless, but
-    # there is no reason to send it. It stays OPTIONAL rather than mandatory
-    # because a two-segment "eyJ<header>.<payload>" blob is still
-    # secret-shaped and has been detected since round 1; making the dot
-    # mandatory would DROP that detection.
-    # Each segment run is BOUNDED as well as possessive (16384 per
-    # segment). The lookbehind counts letters and
-    # digits only, so every repeat of a "_eyJaaa..." near-match is a fresh
-    # candidate start, and with an unbounded run each start consumed the
-    # whole remaining input: 15.1 s on the 1 MB CLI ceiling, measured (the
-    # 200 KB hook ceiling stayed at 0.5 s, so only the CLI was exposed).
-    # The bounds cap the per-start work instead. Round 9 set them at
-    # 4096/8192/2048, which looked far above any real token and was not: a
-    # signed token with a long `kid` header (4182 characters) stopped
-    # matching altogether, and an 8814-character payload matched only its
-    # first 8192, leaking the 622-character tail and the signature as plain
-    # text. 16384 per segment keeps the per-start work bounded - a 1 MB run
-    # of `_eyJ`/`-eyJ` near-matches measures 0.38 s sparse and 0.62 s dense,
-    # against 1.98 s / 2.97 s at 65536 - while sitting far past any token a
-    # real system issues (a long-`kid` header is ~4 KB, a fat claim set ~9
-    # KB). ACCEPTED LIMIT, documented rather than silently missing: a single
-    # segment longer than 16 KB is not masked. Cost is linear in the bound,
-    # so raising it to cover such a segment costs the 1 MB CLI scan
-    # proportionally; the 200 KB hook path stays well inside the 7 s
-    # deadline at either value.
-    re.compile(
-        r"(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{14,16384}+\.[A-Za-z0-9_-]{20,16384}+"
-        r"(?:\.[A-Za-z0-9_-]{10,16384}+)?"
-    ),
     re.compile(r"sk_(?:live|test)_[A-Za-z0-9]{10,}"),
     re.compile(r"rk_(?:live|test)_[A-Za-z0-9]{10,}"),
     re.compile(r"(?i)\bBearer\s++[A-Za-z0-9._~+/=-]{16,}"),
@@ -370,6 +336,181 @@ SECRET_PATTERNS = [
 ]
 
 
+_PREFIX_PREFILTER = {
+    0: "sk-",
+    1: "sk-or-v1-",
+    2: "AKIA",
+    3: "ghp_",
+    4: "github_pat_",
+    5: "xox",
+    6: "sk_",
+    7: "rk_",
+}
+_BEARER_PATTERN = SECRET_PATTERNS[8]
+_URL_CRED_PATTERN = SECRET_PATTERNS[9]
+_KEYWORD_PATTERN = SECRET_PATTERNS[10]
+_URL_SEP_RE = re.compile(r":(?:\\?/){2}")
+_WS_RE = re.compile(r"\s")
+_KW_HINTS = ("password", "passwd", "secret", "key", "role", "token")
+_KW_CORE_RE = re.compile(r"password|passwd|secret|(?:api|access|private)[_-]?key|service[_-]?role|token")
+_IDENT_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
+_DEC_CHARS = frozenset("*_`~")
+# Complete set of non-ASCII code points that Python re.I folds to ASCII [A-Za-z].
+_RE_I_NON_ASCII = ("\u0130", "\u0131", "\u017f", "\u212a")
+
+
+def _has_re_i_non_ascii(s: str) -> bool:
+    return not s.isascii() and any(ch in s for ch in _RE_I_NON_ASCII)
+
+
+def _url_cred_matches(window: str):
+    """Exact equivalent of _URL_CRED_PATTERN.finditer(window), anchored strictly O(n) on '@'."""
+    if "@" not in window or ":" not in window:
+        return
+    last_end = 0
+    prev_at = -1
+    pos = 0
+    while True:
+        at = window.find("@", pos)
+        if at < 0:
+            break
+        pos = at + 1
+        lo = max(last_end, prev_at + 1)
+        prev_at = at
+        # Neither scheme, user, nor password can contain '@' or whitespace; no '/' or '\\' after '://'.
+        # Find the rightmost '/' in [lo, at) since every URL sep ends in '/'.
+        rslash = window.rfind("/", lo, at)
+        if rslash < lo + 2:
+            continue
+        # Only the rightmost separator before '@' can match (user/pass forbid '/' and '\\').
+        # Scan backward past the separator's preceding '/' / '\\' to ':' (at most 4 chars: ':\\/\\/').
+        sep_lo = max(lo, rslash - 4)
+        colon = window.rfind(":", sep_lo, rslash)
+        if colon < 0:
+            continue
+        cand_lo = max(lo, colon - 32)
+        m = _URL_CRED_PATTERN.search(window, cand_lo, at + 1)
+        if m is not None:
+            yield m
+            last_end = m.end()
+
+
+def _keyword_matches(window: str, low: str):
+    """Exact equivalent of _KEYWORD_PATTERN.finditer(window), strictly O(n) via C str.find hits."""
+    if ":" not in window and "=" not in window:
+        return
+    if _has_re_i_non_ascii(window) or len(low) != len(window):
+        yield from _KEYWORD_PATTERN.finditer(window)
+        return
+    present = [h for h in _KW_HINTS if h in low]
+    if not present:
+        return
+    wlen = len(window)
+    # Collect candidate keyword starts via C-level str.find (much faster than NFA alternation on 1 MB).
+    if len(present) == 1:
+        hint = present[0]
+        hlen = len(hint)
+        last_end = 0
+        skip_until = 0
+        pos = 0
+        while True:
+            ks = low.find(hint, pos)
+            if ks < 0:
+                break
+            pos = ks + hlen
+            if ks < last_end or ks < skip_until:
+                continue
+            ident_start = ks
+            while ident_start > 0 and window[ident_start - 1] in _IDENT_CHARS:
+                ident_start -= 1
+            ident_end = ks + hlen
+            while ident_end < wlen and window[ident_end] in _IDENT_CHARS:
+                ident_end += 1
+            skip_until = ident_end
+            p = ident_end
+            d = 0
+            while p < wlen and d < 3 and window[p] in _DEC_CHARS:
+                p += 1
+                d += 1
+            if p < wlen and window[p] in "\"'":
+                p += 1
+            while p < wlen and window[p].isspace():
+                p += 1
+            if p >= wlen or window[p] not in ":=":
+                continue
+            dec_start = ident_start
+            dec = 0
+            while dec_start > last_end and dec < 3 and window[dec_start - 1] in _DEC_CHARS:
+                dec_start -= 1
+                dec += 1
+            lo = max(last_end, dec_start)
+            for cand in range(lo, ident_start + 1):
+                m = _KEYWORD_PATTERN.match(window, cand)
+                if m is not None and m.end() > m.start():
+                    yield m
+                    last_end = m.end()
+                    break
+        return
+
+    # Multiple hints present: build regex over only the hints actually present in `low`.
+    last_end = 0
+    skip_until = 0
+    for km in _KW_CORE_RE.finditer(low):
+        ks = km.start()
+        if ks < last_end or ks < skip_until:
+            continue
+        ident_start = ks
+        while ident_start > 0 and window[ident_start - 1] in _IDENT_CHARS:
+            ident_start -= 1
+        ident_end = km.end()
+        while ident_end < wlen and window[ident_end] in _IDENT_CHARS:
+            ident_end += 1
+        skip_until = ident_end
+        p = ident_end
+        d = 0
+        while p < wlen and d < 3 and window[p] in _DEC_CHARS:
+            p += 1
+            d += 1
+        if p < wlen and window[p] in "\"'":
+            p += 1
+        while p < wlen and window[p].isspace():
+            p += 1
+        if p >= wlen or window[p] not in ":=":
+            continue
+        dec_start = ident_start
+        dec = 0
+        while dec_start > last_end and dec < 3 and window[dec_start - 1] in _DEC_CHARS:
+            dec_start -= 1
+            dec += 1
+        lo = max(last_end, dec_start)
+        for cand in range(lo, ident_start + 1):
+            m = _KEYWORD_PATTERN.match(window, cand)
+            if m is not None and m.end() > m.start():
+                yield m
+                last_end = m.end()
+                break
+
+
+def _iter_secret_matches(window: str, low: "str | None" = None):
+    """Yield every regex match across SECRET_PATTERNS with fast C-level prefiltering."""
+    for idx, pattern in enumerate(SECRET_PATTERNS):
+        if pattern is _KEYWORD_PATTERN:
+            if low is None:
+                low = window.lower()
+            yield from _keyword_matches(window, low)
+        elif pattern is _URL_CRED_PATTERN:
+            yield from _url_cred_matches(window)
+        elif pattern is _BEARER_PATTERN:
+            if low is None:
+                low = window.lower()
+            if _has_re_i_non_ascii(window) or len(low) != len(window) or "bearer" in low:
+                yield from pattern.finditer(window)
+        else:
+            prefix = _PREFIX_PREFILTER.get(idx)
+            if prefix is None or prefix in window:
+                yield from pattern.finditer(window)
+
+
 def canonical_dir(path: "str | None") -> str:
     """One comparable form for a folder: Git-Bash drive rewrite, realpath, normcase.
 
@@ -445,6 +586,27 @@ def cwd_is_skipped(cwd: "str | None", skip_dirs=None) -> bool:
     return False
 
 
+def _jwt_spans(text: str) -> Iterator[tuple[int, int]]:
+    """Yield JWT spans, including overlaps for _spans() to merge."""
+    if "eyJ" not in text:
+        return
+    for run in _JWT_RUN.finditer(text):
+        dot = run.end()
+        if not text.startswith(".", dot):
+            continue
+        # The header needs 14..16384 characters AFTER "eyJ". Search the
+        # original text so the boundary check still sees the preceding character.
+        lo = max(run.start(), dot - 16384 - len("eyJ"))
+        header = _JWT_START.search(text, lo, dot - 14)
+        if header is None:
+            continue
+        tail = _JWT_TAIL.match(text, dot)
+        if tail is not None:
+            # Another header may start at a segment boundary or after
+            # "_" or "-" inside a segment. Keep scanning for overlaps.
+            yield header.start(), tail.end()
+
+
 def has_secret(text: str) -> bool:
     if not text:
         return False
@@ -452,9 +614,11 @@ def has_secret(text: str) -> bool:
     # Checked directly, not via SECRET_PATTERNS: PEM detection here only needs
     # the BEGIN marker's presence, and PEM_BEGIN_RE alone has no optional
     # lazy-to-EOF half, so it stays linear even on a run of bare headers.
-    if PEM_BEGIN_RE.search(text):
+    if "-----BEGIN " in text and PEM_BEGIN_RE.search(text):
         return True
-    return any(p.search(text) for p in SECRET_PATTERNS)
+    if any(_jwt_spans(text)):
+        return True
+    return next(_iter_secret_matches(text), None) is not None
 
 
 def allowed(cwd, text) -> bool:
@@ -503,24 +667,27 @@ def _spans(window: str) -> "list[tuple[int, int, str]]":
     # after it in the window swallows the rest of the window as one span and
     # stops the scan outright - the body cannot ride along past the window's
     # end, and no later BEGIN needs walking once the scan has given up.
-    cursor = 0
-    for begin_match in PEM_BEGIN_RE.finditer(window):
-        b = begin_match.start()
-        if b < cursor:
-            continue
-        end_match = PEM_END_RE.search(window, begin_match.end())
-        if end_match:
-            e = end_match.end()
-            found.append((b, e, REDACTED))
-            cursor = e
-        else:
-            found.append((b, len(window), REDACTED))
-            break
+    if "-----BEGIN " in window:
+        cursor = 0
+        for begin_match in PEM_BEGIN_RE.finditer(window):
+            b = begin_match.start()
+            if b < cursor:
+                continue
+            end_match = PEM_END_RE.search(window, begin_match.end())
+            if end_match:
+                e = end_match.end()
+                found.append((b, e, REDACTED))
+                cursor = e
+            else:
+                found.append((b, len(window), REDACTED))
+                break
 
-    for pattern in SECRET_PATTERNS:
-        for m in pattern.finditer(window):
-            if m.end() > m.start():
-                found.append((m.start(), m.end(), _mask(m)))
+    for start, end in _jwt_spans(window):
+        found.append((start, end, REDACTED))
+
+    for m in _iter_secret_matches(window):
+        if m.end() > m.start():
+            found.append((m.start(), m.end(), _mask(m)))
 
     found.sort(key=lambda s: (s[0], -s[1]))
     merged: "list[tuple[int, int, str]]" = []

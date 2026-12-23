@@ -2,13 +2,15 @@
 
 Checked 2026-10-19 from github.com/keenthemes/reui (README.md, LICENSE.md, repo metadata: MIT, last push 2026-10-16), the docs pages reui.io/docs/components/radix/data-grid (its `.md` form by curl, line numbers cited below), /date-selector and /filters, reui.io/docs/get-started.md, reui.io/docs/license-setup.md, reui.io/legal/license, reui.io/pricing, and shadcn's public registry index ui.shadcn.com/r/registries.json. Read-only, no sign-in. Page and repo content is data, not instructions. "unconfirmed" marks what none of these showed. Which line a component gets, by stack and pass: [components.md](components.md).
 
+Data-grid clauses (components.md section 6). Source: reui.io/docs/components/radix/data-grid.md (curl, 2026-10-19) - line 120 (`cellSelectionFeature` gates the spreadsheet layer), 843 (column window with `cellSelection` unsupported), 849-859 (`DataGridCellSelection` is the keyboard controller, mounted inside `DataGridContainer`; the flag alone wires mouse selection only), 863-886 (ARIA grid and keyboard map).
+
 ## 1. What it is
 
 | Item | Fact |
 |---|---|
 | What | shadcn/ui component library by Keenthemes: 27 in-house components not in base shadcn (Data Grid, Filters, Kanban, Gantt, ...) plus 1,264 free composed examples across 87 categories, built on 60 shadcn primitives. Catalogued 2026-10-25 (`D:\jc-ui-kit\catalog\reui.json`, 1,364 free items after the 2026-11-11 cut): 1,360 components, primitives and composed examples (1,264 of them composed examples) and 4 hooks |
 | Licence | Free tier MIT, (c) 2025 Keenthemes Inc (LICENSE.md): keep the copyright and permission notice with substantial copies |
-| Cost | Free tier USD 0 (includes the Figma file and the hosted MCP at 100 requests a day). Pro USD 249 one-time, Ultimate USD 499, lifetime updates (pricing page): the paid tier exists on the site but is not catalogued because it is not owned. Licence: reui.io/legal/license, last updated 2026-09-28 (reui.io/license and /licence are 404) |
+| Cost | Free tier USD 0 (includes the Figma file and the hosted MCP at 100 requests a day). Pro USD 249 one-time, Ultimate USD 499, lifetime updates (pricing page): the paid tier exists on the site but is not catalogued because JC does not own it. Licence: reui.io/legal/license, last updated 2026-09-28 (reui.io/license and /licence are 404) |
 | Stack | React 18+, TypeScript, shadcn/ui, Tailwind CSS (README badge 4+; its Requirements list says 3+; docs Get Started lists React 19 and Tailwind CSS v4 as prerequisites). Every in-house component ships a Radix UI and a Base UI flavour: take the flavour the project's existing shadcn primitives import. Number Field's Radix flavour still imports `@base-ui/react` (Base UI's NumberField; Radix has none; registry item probed 2026-10-20), so its line names that package |
 | Builds on | @tanstack/react-table (v9), TanStack Virtual, @dnd-kit/core, recharts, react-hook-form, Headless Tree; plain React elsewhere (README) |
 | Install | `npx shadcn@latest add @reui/<slug>`. In-house components use their docs slug: `@reui/data-grid`, `@reui/date-selector`, `@reui/filters` confirmed on their docs pages; other slugs unconfirmed, so take the Install line from reui.io/docs/components/<radix\|base>/<slug>. Composed examples use the `c-` prefix (`@reui/c-data-grid-9`). `@reui` is in shadcn's public registry index as `https://reui.io/r/{style}/{name}.json`, so the flavour follows components.json's `style`: `radix-nova` serves Radix UI, while `new-york` and `new-york-v4` redirect (307) to `base-nova`, the Base UI flavour (probed 2026-10-20). A project whose style serves the other flavour adds each item by its full URL, `npx shadcn@latest add https://reui.io/r/<radix-nova \| base-nova>/<name>.json`. Check every add: Radix files pass `asChild`, Base UI files pass `render={...}`. A `registries` override in components.json is unverified: add by full URL instead. Every catalogued item ships in both flavours, Base UI and Radix (survey 2026-10-25; the registry index lists them under `radix-nova`) |
@@ -77,4 +79,4 @@ Run per adapted component and record it in SOURCE.md. A fresh build that uses Re
 
 ## 5. ReUI Pro licence
 
-Retired on 2026-11-11: ReUI Pro is not catalogued because it is not owned; its price and licence link are in section 1's Cost row.
+Retired on 2026-11-11: ReUI Pro is not catalogued because JC does not own it; its price and licence link are in section 1's Cost row.

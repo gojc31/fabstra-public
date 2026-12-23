@@ -4,8 +4,6 @@ Reached from: phases.md - Phase 2, smoke gate (no `verify` skill in the project,
 
 A **verify skill** is a project skill named `verify` in `<project>/.claude/skills/` (or `verify-<app>` for each further app or service, placed beside that app's code) that runs the change end to end: it launches the app, drives the owner's top flows from the user's point of view, and grades each one against its **Feature map**. Claude uses it in fabstra's smoke gate and before any commit. The smoke gate runs the `.claude/skills/verify*/SKILL.md` nearest the changed code when one exists, and the run recipe alone only when no verify skill exists. An end-to-end FAIL names the step, the observed state and a screenshot, so it says concretely what broke and is hard to fool; that is why it outranks the unit tests.
 
-Reach this file when the smoke gate finds no `verify` skill, whether or not a run recipe exists, and offers one; when it runs a verify skill (Roles, Reliability checklist); when a run proposes a checklist row; or when JC asks for a verify skill.
-
 ## Run recipe and verify skill
 
 A verify skill extends the project's run recipe (`.claude/skills/run-<name>/SKILL.md`; the pattern is an existing `run-<name>` recipe, for example a dashboard demo's: Prerequisites, Install, Launch with port and ready line, Verify a change, Build and tests with known pre-existing failures, Stop). The run recipe owns how to start and stop the app; the verify skill owns driving the flows and grading them, and calls the run recipe for Launch and Stop. Upgrading a project means adding a `verify` skill beside its run recipe; the run recipe stays as it is. A project with no run recipe gets its Launch and Stop commands written into the verify skill's own sections.
@@ -14,8 +12,8 @@ A verify skill extends the project's run recipe (`.claude/skills/run-<name>/SKIL
 
 - A verify skill in a client folder is a client-repo edit: one project per run, each with JC's go, built in its own fabstra run.
 - Skip clients marked inactive in JC's memory (`feedback_check_inactive_clients`).
-- Drive tools by surface, one per surface:
-  - websites and web apps on a Claude session: browser-harness (global CLAUDE.md; read `$BROWSER_HARNESS_HOME/SKILL.md` first; first navigation `new_tab(url)`, connect to JC's running Chrome, stop at auth walls);
+- Drive tools by surface, one per surface (bootstrap rules: the template's Drive section):
+  - websites and web apps on a Claude session: browser-harness;
   - Windows desktop apps on a Claude session: `agent-desktop`, headless;
   - when the fabstra run routes browser QA or desktop work to the Codex surface on the Pro home (surfaces.md "Codex surface rules": Astra's Chrome, or Codex Computer Use on JC's "use computer use"), that route applies instead of the two above and its own rules govern;
   - backends: run the service locally and call it with curl or the project's own client.
@@ -112,7 +110,7 @@ Row format (STRICT; the file opens with this header row):
 
 ## Flaky steps
 
-A flaky or slow check trains an agent to re-run instead of fix and to run fewer checks, so the skill stays **tight**: fast and rock solid. Fix a flaky step's root cause. A step that stays flaky after a root-cause attempt stays in the Feature map marked FLAKY with its failing evidence, and the lead reports it to JC. Removing a step is the lead's decision with JC's go (preserve by default), never the skill's.
+Fix a flaky step's root cause: it trains an agent to re-run instead of fix. A slow step follows the time budget (Build procedure, step 6). A step that stays flaky after a root-cause attempt stays in the Feature map marked FLAKY with its failing evidence, and the lead reports it to JC. Removing a step is the lead's decision with JC's go (preserve by default), never the skill's.
 
 ## Reporting into the run
 
@@ -122,4 +120,4 @@ The smoke-gate entry in RUN.md carries one line per verify skill run:
 
 A matched checklist row that FAILs fails the smoke gate like a flow. Checker `defects:` go to the report's open items for JC to pick; they never start fix delegations on their own.
 
-A FLAKY flow is still driven and counts in `<driven>`; a smoke-gate PASS line needs every driven flow not marked FLAKY to PASS on this run and no `driver shortcut` on any flow; each FLAKY flow's result is recorded with its evidence, never retried until it passes, and a FLAKY count above 0 is named in the report. The run report cites the observed results from the Evidence lines (and screenshot paths for UI flows), not only the summary line. On FAIL, the fix delegation gets the Evidence line of each failing checklist row and each failing flow not marked FLAKY, verbatim, minus its `defects:` field; a `driver shortcut` FAIL goes to the skill's Steps instead. A new verify skill built this run is listed in the report with its three-pass result as Build procedure defines completion: three clean passes of every driven flow not marked FLAKY, the step 5 red run, the measured wall time, and each FLAKY flow with its evidence.
+A FLAKY flow is still driven and counts in `<driven>`; a smoke-gate PASS line needs every driven flow not marked FLAKY to PASS on this run and no `driver shortcut` on any flow; each FLAKY flow's result is recorded with its evidence, never retried until it passes, and a FLAKY count above 0 is named in the report. The run report cites the observed results from the Evidence lines (and screenshot paths for UI flows), not only the summary line. On FAIL, the fix delegation gets the Evidence line of each failing checklist row and each failing flow not marked FLAKY, verbatim, minus its `defects:` field; a `driver shortcut` FAIL goes to the skill's Steps instead. A new verify skill built this run is listed in the report with everything Build procedure's completion line names.

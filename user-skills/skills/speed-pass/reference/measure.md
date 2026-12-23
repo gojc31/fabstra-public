@@ -11,6 +11,17 @@
 - **Bytes on first load.** From the production build: the largest bundles and which packages dominate each. In the browser: `performance.getEntriesByType('resource')` filtered to scripts, summed, with every script over 60 KB listed.
 - **Server time per request.** The framework's or server's own request log. Take warm samples only; the first hit after a code change includes compilation or cold start.
 
+## Resource axes (Deep / 100x Mode)
+
+When running Deep / 100x Resource Mode, record a frozen-workload before/after table across every axis the project touches:
+
+- **Latency & throughput:** wall time (median + p95) and items/requests per second on warm runs of the frozen realistic workload.
+- **CPU:** user + sys CPU time and top hot-path flame/profile share (`py-spy`/`cProfile`, `node --cpu-prof`, `cargo flamegraph`/profiler, or `/usr/bin/time` / process CPU counters).
+- **RAM:** peak RSS / heap high-water mark and allocation rate/count during the workload (watch for full-file buffering vs streaming).
+- **Storage:** on-disk bytes (DB tables + indexes, caches, build/output artifacts) and disk read/write bytes or IOPS per workload run.
+- **Bandwidth:** total wire bytes (compressed and uncompressed), request/round-trip count, and over-fetched fields/rows per operation.
+- **Marginal-gain stop rule:** keep only slices whose before/after delta clearly beats run-to-run noise; revert speculative changes that fail ablation. Stop iterating when further slices yield marginal gains (roughly <5% or within noise) or hit a product/data-policy boundary that needs JC's call.
+
 ## What local wall-clock cannot show
 
 When the database runs on the same machine, a round trip costs almost nothing, so removing forty of them barely moves a local timer even though each costs tens of milliseconds between a hosted function and a hosted database. Dev-mode recompilation swings medians by hundreds of milliseconds between identical runs. Report the count as the result, give the production estimate as an estimate, and say that real timings need real-user monitoring or production tracing. Calls to external APIs are the exception: they cross the real network locally too, so local timing of those is meaningful.

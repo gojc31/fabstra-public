@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# jevgo - one narrow read-only browser goal via the shared direct-venv launcher
+# Usage: jevgo --url <url> --goal "<goal>" [--goal <next>] [--max-steps N] [--close]
+export BH_PROJECT_DIR="${BH_PROJECT_DIR:-$PWD}"
+cd "$USERPROFILE/Desktop/jev-ultrafast" && exec .venv/Scripts/python.exe jc/jev_launch.py "$@"

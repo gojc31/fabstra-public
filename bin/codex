@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# fabstra-codex-shim
 # Shim: run the Codex CLI bundled with the OpenAI Codex desktop app (not on PATH by default).
 # Default: route model calls through the local model-router proxy (provider "router" in
 # ~/.codex/config.toml) so both ChatGPT accounts rotate. CODEX_DIRECT=1 bypasses that.
@@ -22,9 +23,13 @@ if [ -z "$exe" ] && [ -n "${LOCALAPPDATA:-}" ]; then
 fi
 if [ -z "$exe" ]; then
   self="$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")"
-  for c in $(type -aP codex 2>/dev/null); do
-    [ "$(cd "$(dirname "$c")" && pwd -P)/$(basename "$c")" != "$self" ] && { exe="$c"; break; }
-  done
+  while IFS= read -r c; do
+    [ -z "$c" ] && continue
+    cand="$(cd "$(dirname "$c")" 2>/dev/null && pwd -P)/$(basename "$c")"
+    [ "$cand" = "$self" ] && continue
+    grep -qF '# fabstra-codex-shim' "$c" 2>/dev/null && continue
+    exe="$c"; break
+  done < <(type -aP codex 2>/dev/null)
 fi
 [ -n "$exe" ] && [ -x "$exe" ] || { echo "codex shim: no Codex CLI found - set CODEX_BIN or install the Codex app / npm package" >&2; exit 1; }
 
@@ -34,11 +39,11 @@ if [ -z "${CODEX_ALLOW_MAX:-}" ] && [[ "$argstr" =~ model_reasoning_effort=(\"?)
   echo "codex shim: set CODEX_ALLOW_MAX=1 to run it anyway, and log the token cost." >&2
   exit 3
 fi
-if [ -z "${CODEX_ALLOW_ROUTER_ASTRA:-}" ] && [ -z "${CODEX_DIRECT:-}" ] && [[ "$argstr" =~ (-m|--model|model=)[[:space:]\"]*gpt-6-astra ]]; then
-  # Routing policy 2026-09-05 09:40: Astra runs native on the Pro login, never through the router.
+if [ -z "${CODEX_ALLOW_ROUTER_ASTRA:-}" ] && [ -z "${CODEX_DIRECT:-}" ] && [[ "$argstr" =~ (-m|--model|model=)[[:space:]\"]*gpt-6(\.[0-9]+)?-astra ]]; then
+  # Routing policy: Astra runs native on the Pro login, never through the router.
   export CODEX_HOME="${CODEX_PRO_HOME:-$HOME/.codex-pro}"
   export CODEX_DIRECT=1
-  echo "codex shim: gpt-6-astra -> Pro home, native (CODEX_ALLOW_ROUTER_ASTRA=1 to override)" >&2
+  echo "codex shim: gpt-6.*-astra -> Pro home, native (CODEX_ALLOW_ROUTER_ASTRA=1 to override)" >&2
 fi
 
 [ -n "${CODEX_DIRECT:-}" ] && exec "$exe" "$@"

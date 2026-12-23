@@ -30,7 +30,8 @@ Stdout: exactly one JSON status line on every exit path (keys tool, exit,
 status, reason, run, name, model, job_id, report, out). Steps log one line
 each to stderr.
 
-Env: ASTRAPRO_MODEL (chatgpt-web/gpt-6-pro default | chatgpt-web/gpt-6-sol),
+Env: ASTRAPRO_MODEL (chatgpt-web/gpt-6-pro default | chatgpt-web/gpt-6-sol |
+  chatgpt-web/gpt-6.2-sol),
   ASTRAPRO_MAX_PARALLEL (default 3, clamped to 1..3), ASTRAPRO_RUN_JOB_CEILING
   (default 4), ASTRAPRO_SLOT_WAIT (s, default 600), ASTRAPRO_TOTAL_DEADLINE (s
   from process start, default 3300), ASTRAPRO_CODEX_HOME (default
@@ -131,7 +132,7 @@ except ImportError:  # pragma: no cover - Windows
 WINDOWS = os.name == "nt"
 USAGE = "usage: astrapro <run> <name> [--keep-open] < brief.md"
 NAME_RE = re.compile(r"[A-Za-z0-9._-]{1,80}")
-MODELS = ("chatgpt-web/gpt-6-pro", "chatgpt-web/gpt-6-sol")
+MODELS = ("chatgpt-web/gpt-6-pro", "chatgpt-web/gpt-6-sol", "chatgpt-web/gpt-6.2-sol")
 ATTEST_RE = re.compile(r"(?m)^brief-check: clean - (\S[^\r\n]*)")
 MAX_BRIEF = 20000            # jev_privacy.has_secret scans only this much
 HARD_MAX = 3                 # slot lock files slot-1..3

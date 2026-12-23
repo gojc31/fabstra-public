@@ -6,7 +6,7 @@ Checked 2026-10-18 from bencho.dev/llms.txt, sitemap.xml, the site JS bundle (in
 
 - Bencho = 125 interactive React UI blocks on the site, 40 of them free and catalogued (React 19, TypeScript, framer-motion, lucide-react, plain CSS, no Tailwind) plus 24 free synthesised UI sounds. By Lorenzo Cabra. Pages: Blocks, Finds (182 curated outside-designer interactions, credited, not Bencho code), Sounds, Bench, Docs, MCP, Pricing.
 - **Free (40 blocks + 24 sounds) = MIT**, (c) 2026 Lorenzo Cabra. Client and commercial work allowed, no attribution on the UI. Condition: keep the copyright notice with substantial copies of the source (the header at the top of the file). Licence page: bencho.dev/licence.
-- **Pro** (EUR 79/yr, or EUR 99 once for the first 200; licence page bencho.dev/licence) exists on the site but is not catalogued because it is not owned.
+- **Pro** (EUR 79/yr, or EUR 99 once for the first 200; licence page bencho.dev/licence) exists on the site but is not catalogued because JC does not own it.
 - Blocks taken before 2026-10-12 (when every block was free) stay MIT for whoever took them then.
 - Other terms: the "Bencho" name and goat mark are trademarks; photos inside blocks are licensed to the site and do not travel (swap your own); Maison Neue font is not bundled; Google "G" has Google brand terms; some sounds are rebuilt from cuelume (Daniel Belyi, MIT, keep THIRD_PARTY.md notice - Beacon and Plop are in the free set).
 
@@ -77,7 +77,7 @@ URL for each = `https://bencho.dev/blocks/<slug>`. Free/pro status comes from th
 
 ### 3b. PRO (Bencho Pro licence) - 85 blocks
 
-Retired on 2026-11-11: Bencho Pro is not catalogued because it is not owned.
+Retired on 2026-11-11: Bencho Pro is not catalogued because JC does not own it.
 
 ## 4. Sounds
 

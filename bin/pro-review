@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# pro-review - bounded read-only diff/file code review via astrapro (GPT-6.2 Sol / GPT-6 Pro)
+script="$(dirname "$0")/../scripts/pro_review.py"
+if [ ! -f "$script" ] && [ -n "${MODEL_ROUTER_HOME:-}" ]; then
+  script="$MODEL_ROUTER_HOME/scripts/pro_review.py"
+fi
+[ -f "$script" ] || script="$HOME/model-router/scripts/pro_review.py"
+exec python "$script" "$@"

@@ -2,9 +2,9 @@
 
 The dense **tool** register for technical or ops users: a ruled status ledger instead of KPI cards, run detail drawn like the automation canvas, hue reserved for status. Referenced from design-pass step 5(a).
 
-Source: arm A of the 2026-10-18 A/B design trial, copied verbatim below. Both arms got one brief: an "Automation Run Monitor" dashboard screen (header with workspace switcher, search and Cmd/Ctrl-K palette; KPI strip; runs table with status pills and filters; a run-detail drawer with Steps / Logs / Input-Output tabs and Retry; a toast stack; loading, empty and error states; light and dark; React 18 + Vite + TypeScript, plain CSS, framer-motion, lucide-react). JC could not split the two arms on quality. Built result: D:\design-trial-2026-10-18\arm-a.
+Source: arm A of the 2026-10-18 A/B design trial, copied below with its gates under their gates.md numbers. Both arms got one brief: an "Automation Run Monitor" dashboard screen (header with workspace switcher, search and Cmd/Ctrl-K palette; KPI strip; runs table with status pills and filters; a run-detail drawer with Steps / Logs / Input-Output tabs and Retry; a toast stack; loading, empty and error states; light and dark; React 18 + Vite + TypeScript, plain CSS, framer-motion, lucide-react). JC could not split the two arms on quality. Built result: D:\design-trial-2026-10-18\arm-a.
 
-This is a filled example, not a template: its tokens, copy and seed data belong to that brief.
+This is a filled example, not a template: its tokens, copy and seed data belong to that brief. Its gate list is the 2026-10-18 set; a real pass lists every gate its scope takes from [gates.md](../gates.md), under the same numbers, `N/A` written with the number.
 
 ---
 
@@ -13,13 +13,13 @@ This is a filled example, not a template: its tokens, copy and seed data belong 
 Pass: INTERNAL · scope SCREEN · OPEN
 
 Rules (binding):
-  The brief's pinned words override every rule below. No eyebrow or kicker label above a heading. No numbered section markers unless the content is a real sequence. No `->` or `→` glyph appended to link or button text. No italic display type. No invented metrics, testimonials, logos, or names. Colours and fonts only from the Tokens block.
+  The brief's pinned words override every rule below. No eyebrow or kicker label above a heading. No numbered section markers unless the content is a real sequence. No `->` or `→` glyph appended to link or button text. No italic anywhere. No invented metrics, testimonials, logos, or names. Colours and fonts only from the Tokens block.
   Stack (pinned by the brief): React 18 + Vite + TypeScript, plain CSS with custom properties (one stylesheet per component), framer-motion, lucide-react. No Tailwind, no component library. Open `src/styles/tokens.css` with `/* Hallmark · genre: modern-minimal · macrostructure: index-first (screen) · theme: custom · nav: N4 variant · footer: none */`.
 
 Direction:
   Genre: modern-minimal (impeccable Operate mode: the user is working, not deciding).
   Macrostructure: Index-First, read as a screen layout. The runs ledger is the screen: no hero, no card band, and each run's detail sits behind its row. Hallmark components used: N4 (the search field is the ⌘K palette trigger), C1 outlined chip (filter chips in the ledger), F3 tabular spec sheet (key-value detail inside step nodes). Microinteraction recipes used: palette, toast, tab.
-  Hallmark theme: custom. Catalog themes are marketing-page skins. Cobalt is the nearest fit and was rejected: its uppercase mono labels fail gate 12 below (AO55 10a), and a signal accent would compete with status colour.
+  Hallmark theme: custom. Catalog themes are marketing-page skins. Cobalt is the nearest fit and was rejected: its uppercase mono labels fail gate 10a below, and a signal accent would compete with status colour.
   Principles: (1) Colour means run status. The chrome is black, white and greys, and every hue on screen is a run state, so scanning for colour means scanning for trouble. (2) Exceptions carry the weight. Succeeded runs stay quiet in an outlined pill. Failed, Maybe sent and Running carry a tint fill and a shape-coded glyph (disc, square, open arc, half-disc), so state reads in greyscale and for colour-blind users. (3) A run is drawn the way it was built. Its steps are node cards on a wire over a dotted canvas, the n8n/Make canvas vocabulary, so a client sees where the run stopped and which steps never ran.
   Boldness: the run path in the drawer's Steps tab (canvas, node cards, wire, failure point, ghosted unreached steps). Everything else stays quiet and disciplined.
   Alignment: left, with numbers right-aligned in the Duration column.
@@ -106,8 +106,8 @@ Root overflow: not clipped. html and body keep their default overflow, and `html
 References (0-2 rows):
   none - no external references (a SCREEN pass skips Inspo per step 4).
   Local studies I looked at before writing direction:
-    - <scratchpad>\render\type-sample.png: six sans and four mono candidates rendered on this brief's strings.
-    - <scratchpad>\render\mock-1280.png: rough first viewport. It confirms that a quiet Succeeded plus filled exceptions reads at a glance.
+    - C:\Users\<you>\AppData\Local\Temp\claude\c--Users-<you>\ac24af10-110f-44c7-9f20-b7d8d7266ca0\scratchpad\render\type-sample.png: six sans and four mono candidates rendered on this brief's strings.
+    - C:\Users\<you>\AppData\Local\Temp\claude\c--Users-<you>\ac24af10-110f-44c7-9f20-b7d8d7266ca0\scratchpad\render\mock-1280.png: rough first viewport. It confirms that a quiet Succeeded plus filled exceptions reads at a glance.
 
 Layout (first viewport, 1280x800, light; values shown are illustrative and are computed from the seed; glyphs stand in for lucide icons and status marks):
 ```
@@ -374,45 +374,45 @@ Gates (reviewer runs these on the built result; N/A is written, not skipped):
   3. No eyebrow, kicker, or category label sits above a heading. Palette group labels are listbox headers, and the ledger labels sit inline after the number. [FD] [IMP]
   4. Numbered markers appear only on drawer steps, which are a real sequence. [FD]
   5. Nav and footer are not the AI defaults: the app bar has no inline link row and no CTA button. Footer: N/A (the screen has no footer). [HM gates 42, 43]
-  6. Buttons are not stadium-shaped: buttons use 8px (r-md), and the stadium shape is only on non-interactive status pills, a named choice. [AO55]
-  7. Regions are separated by decided devices: hairlines between bar, ledger and table; vertical rules between ledger cells; a colour shift plus dot grid for the Steps canvas. [HM gate 9]
-  8. Prose measure never exceeds 75ch at any width. Empty and error bodies and drawer callouts are capped at 62ch at 768 and 1280, and fill the width minus gutters at 375. [FD] [IMP]
-  9. Headings and display type are roman; no italic face is loaded. [HM gate 38a]
-  10. No single word in a heading is accented by italic, bold, or colour. [FD]
-  11. At most three families: Instrument Sans + Commit Mono (2). [HM gate 37]
-  12. Monospace appears only on log lines, JSON and run IDs; never on labels, pills, kbd chips, durations or timestamps. [AO55]
-  13. KPI values (24/500) and drawer titles (20/600) step clearly above 14/400 body, and every heading wraps inside its container at 375. [HM gate 51] [IMP]
-  14. Body text clears 4.5:1, and glyphs, focus rings and large text clear 3:1, against their computed background in both themes (Tokens table). [HM gate 40]
-  15. Interactive text keeps ≥ 4.5:1 on its own fill in every state, including hover. Disabled text keeps ≥ 3:1. [HM gate 41]
-  16. No gradient text anywhere, including `background-clip: text`. [HM gate 2] [IMP]
-  17. Black is black: light --ink and the dark ground are #000000, and raised dark surfaces are named lifted greys, not near-black stand-ins. [FD]
-  18. The ground is #FFFFFF / #000000 by Direction choice; no cream or off-white page ground. [AO55]
-  19. Every colour and every `font-family` references a named token; no inline hex, rgba, oklch or font stack outside tokens.css. [HM gate 48]
-  20. Every number on screen is computed from the seed (flagged "Demo data"). No marketing metrics, logos or testimonials. [HM gate 46]
-  21. An action keeps one name through the flow: "Retry run", "Retrying…", "Run retried" / "Retry failed"; "Clear filters"; "Switch workspace". [FD]
-  22. Controls name what happens, and the source-unreadable error names the source, the failure and the recovery. It never says "no runs". [FD] [IMP]
-  23. No placeholder people or startup-cliché names. Workflows are task names; workspaces are Production, Staging and Sandbox. [HM gate 19]
-  24. No `->` or `→` glyph appended to any link or button text. [FD]
-  25. Every interactive component ships every state in the Components and states list, and the states marked n/a cannot be reached. [HM gate 26]
-  26. Loading skeleton, empty (Staging), filtered-empty, error (Sandbox) and partial-source states all ship with real copy, not a spinner alone. [IMP]
-  27. Focus is visible and instant on every control: a 2px --focus ring at ≥ 3:1 that never fades in. [HM gate 15]
-  28. No horizontal scroll at 375, 390, 768 or 1280, in both themes, with the drawer open and closed. Any failure is reported with its cause, not hidden by clipping the root. [HM gate 34]
-  29. No button label, tab label, filter trigger, pill label or palette item wraps to two lines at any tested width. [HM gate 49]
-  30. Grid tracks holding images: N/A (no images). The table's name track uses minmax(0, 1fr). [HM gate 50]
-  31. At 1280x800 the top bar, the full KPI ledger, the toolbar and at least 10 run rows are visible without scrolling. [HM gate 44]
-  32. One authored motion moment (the retry landing, row 19). No entrance animation on page load, and no fade-and-slide on regions. [FD] [IMP]
-  33. Every transform and keyframe has the `prefers-reduced-motion: reduce` fallback listed in the Motion table. [HM gate 27]
-  34. No `transition: all` and no uniform hover-scale. The only bounce is the toast swipe release spring (bounce 0.2). [HM gates 10-12] [EMIL]
-  35. No UI enters or exits on `ease-in`. Exits are shorter than entrances; toast entry on 400ms `ease` passes. [EMIL]
-  36. No entrance starts from scale(0): menus start at .96 and tooltips at .97; the drawer and toasts translate. [EMIL]
-  37. Menus and tooltips scale from their trigger (transform-origin at the trigger corner); the palette stays centred. [EMIL]
-  38. Keyboard-started and 100+/day actions change state with no animation: palette open and close, drawer open by Enter or close by Esc, J/K, arrow navigation in rows, menus, palette and tabs, keyboard-opened menus, and theme toggle. [EMIL]
-  39. No hand-drawn browser bar, phone frame, terminal or IDE chrome; the log panel is a plain sunken block. [HM gate 47]
-  40. Browser surfaces are themed: ::selection (--selection), caret-color (--ink), thin scrollbars (`scrollbar-color: var(--rule-strong) transparent`), focus ring, link underline offset 3px, tabular numerals on every number column, and `accent-color: var(--ink)` on checkboxes. [IMP]
-  41. Every decorative element has a semantic anchor: the dot grid appears only on the Steps canvas (the workflow canvas), and the product mark is two nodes and a wire. [HM gate 45]
-  42. Charts: N/A. The screen has no charts or data marks; the ledger is text figures. [IMP]
-  43. Chart mark match: N/A, no charts. [IMP]
-  44. Series per chart: N/A, no charts. [IMP]
+  5a. Buttons are not stadium-shaped: buttons use 8px (r-md), and the stadium shape is only on non-interactive status pills, a named choice. [AO55]
+  6. Regions are separated by decided devices: hairlines between bar, ledger and table; vertical rules between ledger cells; a colour shift plus dot grid for the Steps canvas. [HM gate 9]
+  7. Prose measure never exceeds 75ch at any width. Empty and error bodies and drawer callouts are capped at 62ch at 768 and 1280, and fill the width minus gutters at 375. [FD] [IMP]
+  8. No italic anywhere in the interface; no italic face is loaded. [HM gate 38a]
+  9. No single word in a heading is accented by italic, bold, or colour. [FD]
+  10. At most three families: Instrument Sans + Commit Mono (2). [HM gate 37]
+  10a. Monospace appears only on log lines, JSON and run IDs; never on labels, pills, kbd chips, durations or timestamps. [AO55]
+  11. KPI values (24/500) and drawer titles (20/600) step clearly above 14/400 body, and every heading wraps inside its container at 375. [HM gate 51] [IMP]
+  12. Body text clears 4.5:1, and glyphs, focus rings and large text clear 3:1, against their computed background in both themes (Tokens table). [HM gate 40]
+  13. Interactive text keeps ≥ 4.5:1 on its own fill in every state, including hover. Disabled text keeps ≥ 3:1. [HM gate 41]
+  14. No gradient text anywhere, including `background-clip: text`. [HM gate 2] [IMP]
+  15. Black is black: light --ink and the dark ground are #000000, and raised dark surfaces are named lifted greys, not near-black stand-ins. [FD]
+  15a. The ground is #FFFFFF / #000000 by Direction choice; no cream or off-white page ground. [AO55]
+  16. Every colour and every `font-family` references a named token; no inline hex, rgba, oklch or font stack outside tokens.css. [HM gate 48]
+  17. Every number on screen is computed from the seed (flagged "Demo data"). No marketing metrics, logos or testimonials. [HM gate 46]
+  18. An action keeps one name through the flow: "Retry run", "Retrying…", "Run retried" / "Retry failed"; "Clear filters"; "Switch workspace". [FD]
+  19. Controls name what happens, and the source-unreadable error names the source, the failure and the recovery. It never says "no runs". [FD] [IMP]
+  20. No placeholder people or startup-cliché names. Workflows are task names; workspaces are Production, Staging and Sandbox. [HM gate 19]
+  21. No `->` or `→` glyph appended to any link or button text. [FD]
+  22. Every interactive component ships every state in the Components and states list, and the states marked n/a cannot be reached. [HM gate 26]
+  23. Loading skeleton, empty (Staging), filtered-empty, error (Sandbox) and partial-source states all ship with real copy, not a spinner alone. [IMP]
+  24. Focus is visible and instant on every control: a 2px --focus ring at ≥ 3:1 that never fades in. [HM gate 15]
+  25. No horizontal scroll at 375, 390, 768 or 1280, in both themes, with the drawer open and closed. Any failure is reported with its cause, not hidden by clipping the root. [HM gate 34]
+  26. No button label, tab label, filter trigger, pill label or palette item wraps to two lines at any tested width. [HM gate 49]
+  27. Grid tracks holding images: N/A (no images). The table's name track uses minmax(0, 1fr). [HM gate 50]
+  28. At 1280x800 the top bar, the full KPI ledger, the toolbar and at least 10 run rows are visible without scrolling. [HM gate 44]
+  29. One authored motion moment (the retry landing, row 19). No entrance animation on page load, and no fade-and-slide on regions. [FD] [IMP]
+  30. Every transform and keyframe has the `prefers-reduced-motion: reduce` fallback listed in the Motion table. [HM gate 27]
+  31. No `transition: all` and no uniform hover-scale. The only bounce is the toast swipe release spring (bounce 0.2). [HM gates 10-12] [EMIL]
+  31a. No UI enters or exits on `ease-in`. Exits are shorter than entrances; toast entry on 400ms `ease` passes. [EMIL]
+  31b. No entrance starts from scale(0): menus start at .96 and tooltips at .97; the drawer and toasts translate. [EMIL]
+  31c. Menus and tooltips scale from their trigger (transform-origin at the trigger corner); the palette stays centred. [EMIL]
+  31d. Keyboard-started and 100+/day actions change state with no animation: palette open and close, drawer open by Enter or close by Esc, J/K, arrow navigation in rows, menus, palette and tabs, keyboard-opened menus, and theme toggle. [EMIL]
+  32. No hand-drawn browser bar, phone frame, terminal or IDE chrome; the log panel is a plain sunken block. [HM gate 47]
+  33. Browser surfaces are themed: ::selection (--selection), caret-color (--ink), thin scrollbars (`scrollbar-color: var(--rule-strong) transparent`), focus ring, link underline offset 3px, tabular numerals on every number column, and `accent-color: var(--ink)` on checkboxes. [IMP]
+  34. Every decorative element has a semantic anchor: the dot grid appears only on the Steps canvas (the workflow canvas), and the product mark is two nodes and a wire. [HM gate 45]
+  35. Charts: N/A. The screen has no charts or data marks; the ledger is text figures. [IMP]
+  36. Chart mark match: N/A, no charts. [IMP]
+  37. Series per chart: N/A, no charts. [IMP]
 
 Verify:
   Screenshot at 375, 768, 1280 through browser-harness (also at 390, the brief's floor), in light and dark.

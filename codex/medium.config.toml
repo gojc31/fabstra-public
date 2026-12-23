@@ -1,0 +1,8 @@
+# Opt-in Codex Profile V2 ("medium") — routine/mechanical Astra tasks at lower quota burn
+# Copy to ~/.codex/medium.config.toml (and any extra $CODEX_HOME profiles).
+# Usage: codex -p medium "<prompt>"   or   codex exec -p medium "<prompt>"
+# Layers on top of config.toml ONLY when explicitly selected via -p/--profile medium.
+
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+service_tier = "default"

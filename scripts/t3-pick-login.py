@@ -703,12 +703,15 @@ class Ctx:
         return reasons
 
 
-def pick(ctx, current, only):
+def pick(ctx, current, only, exclude=None):
     refused = []
+    excluded = exclude or set()
     cur_fail, cur_extra = ctx.current_state(current)
     verified = cur_fail is None
     cur_used = ctx.used_of(current)
     cur_reason = cur_fail or ctx.check_limited(current)
+    if cur_reason is None and current in excluded:
+        cur_reason = "excluded"
     if cur_reason is None and cur_used is not None and cur_used >= ctx.threshold:
         cur_reason = "near-limit"
     result = {"current_verified": verified, "current_extra_usage": cur_extra}
@@ -725,6 +728,9 @@ def pick(ctx, current, only):
     if not globals_:
         for iid in ctx.order:
             if iid == current or (only is not None and iid not in only):
+                continue
+            if iid in excluded:
+                refused.append({"instance": iid, "reason": "excluded"})
                 continue
             reason = ctx.candidate_reason(iid)
             used = ctx.team_used[iid] if iid in ctx.team_used else ctx.used_of(iid)
@@ -772,6 +778,7 @@ def build_parser():
     p.add_argument("--usage-json", required=True)
     p.add_argument("--threshold", type=int, default=90)
     p.add_argument("--only")
+    p.add_argument("--exclude")
     p.add_argument("--launch-root", required=True)
     p.add_argument("--slots-dir")
     p.add_argument("--main-home")
@@ -799,12 +806,15 @@ def run(argv):
         only = None
         if args.only is not None:
             only = {x.strip() for x in args.only.split(",") if x.strip()}
+        exclude = None
+        if args.exclude is not None:
+            exclude = {x.strip() for x in args.exclude.split(",") if x.strip()}
         ctx = Ctx(args, now)
     except BadInput as e:
         print(f"t3-pick-login: bad input: {str(e).splitlines()[0] if str(e) else 'arguments'}", file=sys.stderr)
         return 2
 
-    res = pick(ctx, args.current, only)
+    res = pick(ctx, args.current, only, exclude)
     if args.json:
         text = json.dumps({k: res[k] for k in OUT_FIELDS})
     else:

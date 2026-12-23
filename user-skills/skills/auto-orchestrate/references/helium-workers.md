@@ -10,9 +10,9 @@ Use this procedure when Gemini 4 Neon (`high`) leads a T3 task and delegates fas
   - **Long-context (256k–1M) & multimodal/video triage** (GraphWalks 86.8% vs Opus 66.8%; Video-MME-v2 64.6%).
   - **Scoped low-risk mechanical edits** (boilerplate, test backfills, doc/config syncs, rapid HTML/SVG prototypes; 2026-12-20 4-way T3 coding eval: 49/52 in 6m 25s — fastest runner, vs Astra `high` 52/52 in 8m 30s and Opus `xhigh` 51/52 in 7m 45s).
 - **Route elsewhere (do NOT use Helium here):**
-  - **Hard terminal engineering, deep reasoning, `affectUI Pro` UI, Turbo hill-climb:** Route to **`gpt-6.3-astra`**.
-  - **Independent review of Neon/Gemini work:** Helium is Gemini family — **never** count it as an independent review gate for Gemini-authored code. Route non-trivial Helium diffs to read-only native `gpt-6.3-astra` (plus fresh Fable 5.2 on xhigh rows).
-  - **Deep Bash-verified audits, HQ orchestration, client failover:** Keep **Fable 5.2** and **Opus 5.5** (`high` via Google Ultra AG Claude bucket first across all repos; `xhigh` on direct Claude only when needed).
+  - **Hard terminal engineering, deep reasoning, `affectUI Pro` UI, Turbo hill-climb:** Follow the routing table in `../SKILL.md` (UI row 3, hard builds row 8: `claude-opus-5-6` on a direct Claude login; `gpt-6.3-astra` for Astra Turbo, overflow or an explicit ask).
+  - **Independent review of Neon/Gemini work:** Helium is Gemini family — **never** count it as an independent review gate for Gemini-authored code. Route non-trivial Helium diffs to read-only native `gpt-6.3-astra` (plus fresh Opus 5.6 on xhigh rows).
+  - **Deep Bash-verified audits, HQ orchestration, client failover:** Keep **Opus 5.6** on a direct Claude login (`high`; `xhigh` only for xhigh-six work or after a second miss). The Google Ultra Claude bucket serves 5.5 only, so it is last-resort overflow.
 
 ## Target & quota rules
 

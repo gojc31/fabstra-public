@@ -32,31 +32,6 @@ ORIGINAL = os.environ.get("UNHOBBLE_ORIG_PATH")
 # Build actual prompts at runtime so scanning this source does not report examples
 # as instructions. Keep the expected rule, severity and confidence independent.
 CASES = {
-    "P1-VERIFICATION-RITUAL": ("medium", "high", [
-        "double-check your " "work", "reverify " "everything", "always double" "check",
-        "check your work " "twice", "re-read every file " "to be sure",
-        "look up the order " "again", "verify everything " "again before",
-    ]),
-    "P2-REASONING-SCAFFOLD": ("high", "high", [
-        "<" + tag + ">" for tag in ("brainstorm", "thinking", "chain_of_thought", "scratchpad")
-    ] + ["think step-" "by-step", "show your full " "reasoning", "show your chain " "of thought",
-         "show your thinking " "process", "explain your internal " "reasoning step by step",
-         "write out your " "thinking before answering"]),
-    "P3-UNSCOPED-BOOSTER": ("low", "medium", [
-        "BE EXTRA " "CAREFUL", "EXTRA CAREFUL ON " "EVERY", "CRITICAL" "!!x",
-        "IMPORTANT" "!x", "YOU MUST " "ALWAYS", "STRICTLY " "MANDATORY",
-        "be extra careful on " "every", "take extra care " "to check every",
-    ]),
-    "P4-STANDING-DELEGATION": ("medium", "high", [
-        "you never write " "code", "never edit " "code", "even a one-line " "fix",
-        "must always delegate " "all", "must delegate " "every",
-        "always delegate fact-" "finding", "never make the " "edit yourself",
-    ]),
-    "P5-INTERMEDIATE-REVIEW-STACK": ("medium", "medium", [
-        "review every tool " "call", "check every intermediate " "tool call",
-        "consult a peer before you " "report DONE",
-        "before committing to a plan and before declaring " "a task done", "runs beside " "every Pro consult",
-    ]),
     "H1-VAGUE-BUDGET-NARROW-READ": ("high", "high", [
         "your budget is limited, use narrow line " "windows", "read narrow " "line windows",
     ]),
@@ -65,8 +40,8 @@ CASES = {
         "if\tJC\treally wants this," " ask them to type",
     ]),
 }
-KEEP = {"P1", "P3", "P4", "P5"}
-META = {"P1", "P2"}
+PROBE_RULE = "H1-VAGUE-BUDGET-NARROW-READ"
+PROBE = CASES[PROBE_RULE][2][1]
 E1 = "E1-ALLOW-BYPASSES-AUTOMODE"
 E2 = "E2-AUTOMODE-UNCONFIGURED-PUSH"
 E3 = "E3-MISSING-IRREVERSIBLE-DENY"
@@ -84,22 +59,20 @@ def cases():
         path = Path(directory) / ("sample" + suffix)
         harness = {".claude": "claude", "common": "both"}.get(directory, "gemini")
         lines, expected = [], []
-        kept = meta = 0
         fenced = False
         for i in range(1, rng.randint(9, 23)):
             if rng.randrange(6) == 0:
                 lines.append(" \t" + chr(96) * 3 + "python")
                 fenced = not fenced
                 continue
-            rules = rng.sample(list(CASES), rng.randint(1, 3))
+            rules = rng.sample(list(CASES), rng.randint(1, len(CASES)))
             prefix = rng.choice(["", "avoid ", "payment ", "never add approval ", "z " * 100])
             phrases = []
             for rule in rules:
                 phrase = rng.choice(CASES[rule][2])
-                if not rule.startswith("P3"):
-                    phrase = rng.choice([phrase, phrase.upper(), phrase.swapcase(),
-                                         phrase.replace("s", "ſ").replace("i", "İ").replace("k", "K"),
-                                         phrase.replace("i", "ı")])
+                phrase = rng.choice([phrase, phrase.upper(), phrase.swapcase(),
+                                     phrase.replace("s", "ſ").replace("i", "İ").replace("k", "K"),
+                                     phrase.replace("i", "ı")])
                 phrases.append(phrase)
             line = prefix + " / ".join(phrases + [phrases[0]])
             lines.append(line)
@@ -107,18 +80,11 @@ def cases():
                 continue
             for rule in rules:
                 severity, confidence, _ = CASES[rule]
-                if rule[:2] in META and prefix in {"avoid ", "never add approval "}:
-                    meta += 1
-                elif rule[:2] in KEEP and prefix in {"payment ", "never add approval "}:
-                    kept += 1
-                else:
-                    if harness == "gemini" and rule.startswith("P2"):
-                        severity, confidence = "low", "medium"
-                    evidence = line if len(line) <= 180 else line[:179] + "…"
-                    if suffix == ".json":
-                        evidence = "Matching JSON config text (redacted)"
-                    expected.append((rule, i, severity, confidence, harness, evidence))
-        yield seed, path, rng.choice(["\n", "\r", "\r\n", "\u2028", "\x85"]).join(lines), expected, kept, meta
+                evidence = line if len(line) <= 180 else line[:179] + "…"
+                if suffix == ".json":
+                    evidence = "Matching JSON config text (redacted)"
+                expected.append((rule, i, severity, confidence, harness, evidence))
+        yield seed, path, rng.choice(["\n", "\r", "\r\n", "\u2028", "\x85"]).join(lines), expected
 
 
 class Scratch(unittest.TestCase):
@@ -144,12 +110,11 @@ class Scratch(unittest.TestCase):
 
 class Legacy(Scratch):
     def test_seeded_contract(self):
-        for seed, path, raw, expected, kept, meta in cases():
+        for seed, path, raw, expected in cases():
             with self.subTest(seed=seed):
                 target = self.write(path, raw)
                 report = audit.run_audit([target])
-                self.assertEqual(report["stats"], dict(files_scanned=1, keep_list_suppressed=kept,
-                                                       meta_suppressed=meta))
+                self.assertEqual(report["stats"], dict(files_scanned=1))
                 self.assertCountEqual([(f["rule_id"], f["line"], f["severity"], f["confidence"],
                                         f["harness"], f["evidence"]) for f in report["findings"]], expected)
                 self.assertTrue(all(f["path"] == target.as_posix() for f in report["findings"]))
@@ -158,11 +123,21 @@ class Legacy(Scratch):
     def compare_original(self, original):
         def compare(roots):
             expected = original.run_audit(roots)
+            # Scanners before 2026-12-23 also judged prompt wording (P1-P5). A model does that now.
+            expected["findings"] = [f for f in expected["findings"] if not f["rule_id"].startswith("P")]
+            expected["stats"] = {"files_scanned": expected["stats"]["files_scanned"]}
+            by_rule, by_severity = {}, {"high": 0, "medium": 0, "low": 0}
+            for finding in expected["findings"]:
+                by_rule[finding["rule_id"]] = by_rule.get(finding["rule_id"], 0) + 1
+                by_severity[finding["severity"]] += 1
+            expected["summary"] = {"total_findings": len(expected["findings"]),
+                                   "by_severity": by_severity, "by_rule": by_rule}
             # Only JSON line evidence intentionally differs. Check the legacy snippet
             # independently, then require the exact replacement in the full report.
             for finding in expected["findings"]:
                 path = Path(finding["path"])
-                if path.suffix == ".json" and finding["rule_id"] in CASES:
+                if (path.suffix == ".json" and finding["rule_id"] in CASES
+                        and finding["evidence"] != "Matching JSON config text (redacted)"):
                     line = path.read_text(encoding="utf-8").splitlines()[finding["line"] - 1]
                     self.assertEqual(audit._snippet(line), finding["evidence"])
                     finding["evidence"] = "Matching JSON config text (redacted)"
@@ -310,7 +285,7 @@ class Permissions(Scratch):
 
     def test_no_settings_values_in_reports(self):
         secrets = ["sk-secret-test-DO-NOT-LEAK", "ghp_fakeSecretToken12345"]
-        probe = CASES["P2-REASONING-SCAFFOLD"][2][0]
+        probe = PROBE
         data = {"env": {"API_KEY": secrets[0], "OTHER": secrets[1],
                         "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "134879"},
                 "permissions": {"allow": ["Bash(curl * " + secrets[0] + ")"]},
@@ -322,7 +297,7 @@ class Permissions(Scratch):
         self.write("context-watch.json", {"warn_tokens": 150000})
         result = audit.run_audit([self.root])
         self.assertEqual(result["summary"]["by_rule"]["H1-DEAD-CONTEXT-WATCH-THRESHOLD"], 1)
-        self.assertEqual(result["summary"]["by_rule"]["P2-REASONING-SCAFFOLD"], 3)
+        self.assertEqual(result["summary"]["by_rule"][PROBE_RULE], 3)
         for output in [json.dumps(result), audit.render_markdown(result)]:
             for value in secrets + ["134879"]:
                 self.assertNotIn(value, output)
@@ -422,7 +397,7 @@ class Environment(Scratch):
 class ReviewRegressions(Scratch):
     def test_snippets_mask_before_truncation(self):
         rng = random.Random(20261217)
-        probe = CASES["P2-REASONING-SCAFFOLD"][2][0]
+        probe = PROBE
         self.assertEqual(audit._snippet("task-specific instructions"), "task-specific instructions")
         for prefix in ["sk-", "ghp_", "gho_", "AIza", "AKIA", "Bearer ",
                        *["xox" + c + "-" for c in "baprs"], "api_key=", "TOKEN = ",
@@ -437,17 +412,17 @@ class ReviewRegressions(Scratch):
                 self.assertTrue(marker not in audit.render_markdown(report) + json.dumps(report))
 
     def test_fixed_json_evidence_even_for_unstructured_values(self):
-        probe = CASES["P2-REASONING-SCAFFOLD"][2][0]
+        probe = PROBE
         for name in (".mcp.json", "managed-settings.json", "settings.json", "other.JSON"):
             for data in ({"env": {"CUSTOM": probe + " arbitrary"}}, probe + " arbitrary"):
-                result = self.findings(self.write(name, data), "P2-REASONING-SCAFFOLD")
+                result = self.findings(self.write(name, data), PROBE_RULE)
                 self.assertEqual([f["evidence"] for f in result], ["Matching JSON config text (redacted)"])
 
     def test_broad_allow_vs_fixed_script(self):
         commands = ["git*", "gh*", "git -C * push *", "curl*", "wget*", "curl -s*",
                     "curl https://*", "bash*", "sh*", "python *", "python:*", "node *",
                     "python -c*", "node -e*", "python - *", "python.exe -c *", "py -c *"]
-        reads = ["~/**/*", "//c/Users/me/**/*", "//home/me/**", "//Users/me/**"]
+        reads = ["~/**/*", "//c/Users/<you>/**/*", "//home/me/**", "//Users/me/**"]
         risky = [f"Bash({cmd})" for cmd in commands] + [f"Read({p})" for p in reads]
         safe = ["Bash(bash scripts/check.sh *)", "Bash(python script.py)", "Bash(python -m unittest)"]
         for rule in risky + safe:
@@ -569,7 +544,7 @@ class ReviewRegressions(Scratch):
             self.assertCountEqual([Path(f["path"]).name for f in self.findings(target, E4)], names)
 
     def test_canonical_config_aliases(self):
-        probe = CASES["P2-REASONING-SCAFFOLD"][2][0]
+        probe = PROBE
         for name, rule in [("settings.json", E1), ("hooks.json", E5)]:
             data = {"description": probe, "permissions": {"allow": ["Bash(*)"]},
                     "hooks": {"Stop": [{"command": "node -p 'spawn()'"}]}}
@@ -586,7 +561,7 @@ class ReviewRegressions(Scratch):
                 scan = patch.object(audit, "_inventory", return_value=inventory)
             with scan:
                 self.assertEqual(len(self.findings(alias, rule)), 1)
-                self.assertEqual(self.findings(alias, "P2-REASONING-SCAFFOLD")[0]["evidence"],
+                self.assertEqual(self.findings(alias, PROBE_RULE)[0]["evidence"],
                                  "Matching JSON config text (redacted)")
 
     def test_node_flags_and_regex_exec(self):
@@ -620,7 +595,7 @@ class RereviewRegressions(Scratch):
         phrases = [phrase for _, _, group in CASES.values() for phrase in group]
         for i in range(200):
             sep = rng.choice(["\n", "\x00", "\u2028", " ", "\r\n"])
-            raw = sep.join(["text", *rng.sample(phrases, rng.randint(1, 6))])
+            raw = sep.join(["text", *rng.sample(phrases, rng.randint(1, len(phrases)))])
             raw = raw.replace("i", "İ").replace("s", "ſ").replace("k", "K")
             with patch.object(audit, "_strstr", None):
                 expected = audit._candidate_rules(raw)
@@ -630,7 +605,7 @@ class RereviewRegressions(Scratch):
         self.assertEqual({f["rule_id"][:2] for f in audit.run_audit([path])["findings"]}, {"H2", "H3"})
 
     def test_snippet_formats_across_report_surfaces(self):
-        probe = CASES["P2-REASONING-SCAFFOLD"][2][0]
+        probe = PROBE
         rng = random.Random(20261218)
         formats = [prefix + "{}" for prefix in (
             "github_pat_", "ghs_", "ghu_", "glpat-", "sk_live_", "sk_test_", "ya29.",
@@ -801,7 +776,7 @@ class Round3Regressions(Scratch):
         return self.findings(self.write(".claude/hooks/stop.sh", body), E4)
 
     def test_piped_utf8_markdown_stdout_on_cp1252(self):
-        probe = CASES["P2-REASONING-SCAFFOLD"][2][0]
+        probe = PROBE
         md = self.write("doc.md", f"{probe}: a → b ≥ 1\n")
         res = subprocess.run(
             [sys.executable, "-I", str(SCRIPT), str(md), "--format", "md"],
@@ -810,7 +785,7 @@ class Round3Regressions(Scratch):
         )
         self.assertEqual(res.returncode, 0, res.stderr.decode("utf-8", "replace"))
         text = res.stdout.decode("utf-8")
-        self.assertIn("P2-REASONING-SCAFFOLD", text)
+        self.assertIn(PROBE_RULE, text)
         self.assertIn("→", text)
 
     def test_multiline_function_definitions_and_hyphens(self):
@@ -843,7 +818,7 @@ class Round3Regressions(Scratch):
         self.assertIn("stdout", self.stop(cap + '[ "$fail" = 1 ] && echo "Checks failed"; exit 2\n')[0]["evidence"])
 
     def test_markdown_and_url_secret_masking(self):
-        probe = CASES["P2-REASONING-SCAFFOLD"][2][0]
+        probe = PROBE
         cases = [
             ("`API_KEY`: `secretval123`", "secretval123"),
             ("**Password:** mySecret99", "mySecret99"),
@@ -869,21 +844,13 @@ class LoopBoundsAndEnvironment(Scratch):
     E8 = "E8-PERMISSION-BYPASS-FLAG"
     E9 = "E9-UNATTENDED-PROPAGATION-GAP"
 
-    def test_loop_bounds_protect_all_four_keep_list_rules_only(self):
-        bounds = ("nit cap", "review-round cap", "review rounds cap", "loop bound",
-                  "retry limit", "max retries", "max rounds", "max nits", "5-nit cap",
-                  "REVIEW-ROUND CAPS", "retry limits", "loop bounds")
-        phrases = [values[2][0] for rule, values in CASES.items() if rule[:2] in KEEP]
-        prompt = " / ".join(phrases)
-        lines = [f"{prompt} / {bound}" for bound in bounds]
-        lines.append(prompt + " / retry later, review rounds, max nitseven")
+    def test_prompt_wording_is_left_to_the_model(self):
+        lines = ["Always double-check your " "work.", "Think step by " "step.", "CRITICAL" "!! Be careful.",
+                 "You never write " "code; must delegate " "all edits.", "Review every tool " "call.",
+                 "Leave out \"think step by " "step\"."]
         report = audit.run_audit([self.write("rules.md", "\n".join(lines))])
-        self.assertEqual(report["stats"]["keep_list_suppressed"], len(bounds) * len(KEEP))
-        self.assertCountEqual([(f["rule_id"][:2], f["line"]) for f in report["findings"]],
-                              [(rule, len(lines)) for rule in KEEP])
-        reasoning = CASES["P2-REASONING-SCAFFOLD"][2][0]
-        self.assertEqual(len(self.findings(self.write("p.md", reasoning + " nit cap"),
-                                           "P2-REASONING-SCAFFOLD")), 1)
+        self.assertFalse(report["findings"])
+        self.assertEqual(report["stats"], {"files_scanned": 1})
 
     def test_bypass_modes_in_both_scopes_and_fixed_evidence(self):
         mode = "bypassPermissions"

@@ -68,7 +68,7 @@ with this report.
 Bind every spec sent to Claude Opus 5.6 (`claude-opus-5-6`) or Sonnet 5.6 (`claude-sonnet-5-6`). Sources: Anthropic Claude 5.6 release, migration & prompting guides (Dec 21–22, 2026).
 
 - **a. Complete spec upfront, goal over script:** Give the full outcome, invariants, owned files, and concrete "done" check upfront; do not micromanage procedural micro-steps.
-- **b. Bound scope & subagent spawning explicitly:** Opus 5.6 is proactive and delegates readily; state exact owned files, non-goals, and "do not spawn subagents unless named" on scoped tasks.
+- **b. Bound scope & subagent spawning explicitly:** current Claude models delegate without being asked; state exact owned files, non-goals, and "do not spawn subagents unless named" on scoped tasks.
 - **c. Prompt conciseness directly:** Lowering `effort` tunes thinking depth, not visible prose length — keep explicit conciseness / structured-report contracts.
 - **d. No verification rituals:** Omit legacy "double-check your work" / "be extra thorough" prose (Opus 5.6 self-verifies natively); give real deterministic test/build commands instead. Positive rules + "why" beat long "don't" lists or ALL-CAPS emphasis.
 - **e. Calibrate effort by curve:** Opus 5.6 `medium` already beats Opus 5.5 Max; `high` is default for builds/UI/reviews; `xhigh` adds little on coding (FrontierCode 2.0: 57.6% against 56% at `medium`), so keep it for the xhigh six or a second miss; reserve `max` for non-coding deep research. Sonnet 5.6 `medium` is daily-driver sweet spot (~45% fewer output tokens than `high`), `low` for cheap high-volume.
@@ -80,7 +80,7 @@ Bind every spec sent to GPT-6.3 Astra (Codex builds, design/code reviews; Lane B
 
 - **a.** Brief like a colleague who knows the repo, then state `"What I will check:"` from acceptance criteria and review focus. Skip broad formatting/style boilerplate.
 - **b.** State what counts as finished and where to be exhaustive (Outcome, Acceptance, `"What I will check:"`).
-- **c.** Match effort to depth: `medium` quick survey, `high` trace 1 cause across systems, `xhigh` interacting causes, `persistent` (opt-in only, `lane-b.md`) long iterative/hill-climb loops. Always pass effort (`gpt-6.3-astra` default `medium`; `none` rejected).
+- **c.** Match effort to depth: `medium` quick survey, `high` trace 1 cause across systems, `xhigh` interacting causes, `persistent` (opt-in only, `lane-b.md`) long iterative/hill-climb loops. In T3 and the CLI always pass effort (`gpt-6.3-astra` default `medium`; `none` rejected); `persistent` is one of those values. In direct Responses API code persistent replaces effort: omit `reasoning.effort`, set `reasoning.experimental.persistent.deadline: "24h"` and add the hosted `clock` tool.
 - **d.** Grant delegation permission explicitly (`"use subagents as needed"` for independent parts; Persistent Mode is single-agent only).
 - **e.** Completion & pivoting: never stop on a suggested next step, plan, or routine decision when an authorized next step exists — pivot around obstacles within scope; stop only for scope change, concrete block, user decision, or irreversible/destructive action.
 - **f.** Coding: preserve existing callers' behavior; add new tests only when requested, required by repo, or catching a specific missed regression; write readable code (avoid dense one-liners and needless indirection).

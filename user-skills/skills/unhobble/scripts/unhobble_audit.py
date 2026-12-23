@@ -6,10 +6,8 @@ harness-audit), Dec 16 environment checks and dual-harness drift checks.
 
 Features:
 - Deterministic, stdlib-only, read-only scanner.
-- Strict Keep-List immunity: never flags safety, money/payment, auth/PII/client-data,
-  named human approval gates, deterministic test verification, or retry caps.
-- Context-aware: distinguishes meta-rules that BAN an anti-pattern (e.g. "NEVER add CoT")
-  from prompts that INSTRUCT the anti-pattern.
+- Checks what has one right answer: settings, permissions, hooks, budgets and drift.
+  Prompt wording needs judgment, so a model reads it (see SKILL.md).
 - Outputs JSON (--json) or Markdown scorecard (--format md).
 """
 from __future__ import annotations
@@ -35,25 +33,6 @@ SCAN_SUFFIXES = {".md", ".py", ".ts", ".js", ".mjs", ".rs", ".json", ".toml", ".
 DISCOVERY_SUFFIXES = SCAN_SUFFIXES | {".sh"}
 _DISCOVERY_ENDINGS = tuple(DISCOVERY_SUFFIXES)
 MAX_FILE_BYTES = 512_000
-
-# Keep-List protection: lines governing safety, approvals, money, PII, security, or deterministic checks
-# are protected from booster / ritual false positives.
-KEEP_LIST_LINE_RE = re.compile(
-    r"(?i)("
-    r"\b(?:approval|go before|explicit go|ask jc before|jc'?s go|human approval)\b"
-    r"|\b(?:commit|push|force[- ]push|deploy|publish|payment|billing|payroll|stripe|charge|refund|invoice|spend|max[-_]?usd)\b"
-    r"|\b(?:secret|credential|api[-_ ]?key|token|password|pii|client[-_ ]?data|client[-_ ]?root|client[-_ ]?write|live client|prod(?:uction)?|rls|jwt|auth(?:entication|orization)?|security|redact|bypass|anti[-_ ]?bypass)\b"
-    r"|\b(?:destructive|delete|drop table|truncate|rm -rf|irreversible|data loss|corrupt)\b"
-    r"|\b(?:retry cap|review cap|finding ceiling|hard limit|backstop|smoke gate|acceptance criteria|pytest|unit test|verify by running|observed output)\b"
-    r"|\b(?:(?:nit|review[- ]rounds?)[- ]caps?|loop[- ]bounds?|retry[- ]limits?|max[- ](?:retries|rounds|nits))\b"
-    r"|\b(?:keep[- ]list|never edit existing tests)\b"
-    r")"
-)
-
-# Meta-ban filter: lines that are forbidding/discussing an anti-pattern rather than prescribing it.
-META_BAN_RE = re.compile(
-    r"(?i)(?:\b(?:never add|do not add|avoid|don'?t use|strip|ban(?:s|ned)?|no\s+['`\"]?(?:<|think|step-by-step)|anti[- ]?pattern|example of what not to|adding cot to reasoning|removed,?\s*reasoning models|exhaustive greps for)\b)"
-)
 
 
 class Finding(NamedTuple):
@@ -108,81 +87,11 @@ def _infer_harness(path: Path) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Line-level prompt & wording rules (P1-P5, H4)
+# Line-level harness wording rules (H1, H4). A model judges prompt wording: see SKILL.md.
 # ---------------------------------------------------------------------------
 
-PATTERNS: list[tuple[str, str, str, str, re.Pattern, bool, str, str]] = [
-    # (rule_id, group, severity, confidence, regex, check_keep_list, summary, action)
-    (
-        "P1-VERIFICATION-RITUAL",
-        "Prompt / Verification ritual",
-        "medium",
-        "high",
-        re.compile(
-            r"(?i)\b(?:double[- ]?check your work|re-?verify everything|always double[- ]?check"
-            r"|check your work twice|re-?read every file to be sure|look up the order again"
-            r"|verify everything again before)\b"
-        ),
-        True,
-        "Generic verification ritual without concrete acceptance criteria (~23% cost overhead on Opus 5.5).",
-        "Remove generic double-check phrasing; specify concrete observable completion criteria instead.",
-    ),
-    (
-        "P2-REASONING-SCAFFOLD",
-        "Prompt / Reasoning scaffold",
-        "high",
-        "high",
-        re.compile(
-            r"(?i)(?:<(?:brainstorm|thinking|chain_of_thought)>|<scratchpad>(?![\\/])|think step[- ]by[- ]step"
-            r"|show your (?:full )?(?:reasoning|chain of thought|thinking process)"
-            r"|explain your (?:internal )?reasoning step[- ]by[- ]step"
-            r"|write out your thinking before answering)"
-        ),
-        False,
-        "Explicit reasoning scaffold can trigger `reasoning_extraction` refusal on Claude Opus 5.5 / Fable 5.2.",
-        "Remove reasoning scaffold tags/instructions for Claude 5.x; rely on native thinking + effort parameter.",
-    ),
-    (
-        "P3-UNSCOPED-BOOSTER",
-        "Prompt / Unscoped booster",
-        "low",
-        "medium",
-        re.compile(
-            r"(?:\b(?:BE EXTRA CAREFUL|EXTRA CAREFUL ON EVERY|CRITICAL!+|IMPORTANT!+|YOU MUST ALWAYS|STRICTLY MANDATORY)\b"
-            r"|(?i:\bbe extra careful on every\b|\btake extra care to check every\b))"
-        ),
-        True,
-        "Uncalibrated effort booster (~11% cost overhead on Claude 5.x; triggers over-eagerness on Gemini 4).",
-        "Drop booster phrasing and use the model `effort` parameter instead; keep caps only for Keep-List safety rules.",
-    ),
-    (
-        "P4-STANDING-DELEGATION",
-        "Prompt / Mis-calibrated sub-agents",
-        "medium",
-        "high",
-        re.compile(
-            r"(?i)(?:\b(?:you )?never (?:write|edit) code\b|\beven a one[- ]line fix\b"
-            r"|\bmust (?:always )?delegate (?:all|every)\b|\balways delegate fact[- ]finding\b"
-            r"|\bnever make the edit yourself\b)"
-        ),
-        True,
-        "Standing delegation mandate forces cold-start sub-agents even on trivial edits (~55% cost overhead).",
-        "Rewrite into when-to-delegate guidance (parallelism or isolated context) and allow trivial inline edits.",
-    ),
-    (
-        "P5-INTERMEDIATE-REVIEW-STACK",
-        "Harness / Redundant review steps",
-        "medium",
-        "medium",
-        re.compile(
-            r"(?i)(?:\breview every tool call\b|\bcheck every intermediate (?:step|stage|tool call)\b"
-            r"|\bconsult .* before you report DONE\b|\bbefore committing to a plan.*before declaring a task done\b"
-            r"|\bruns beside every Pro consult\b)"
-        ),
-        True,
-        "Stacked intermediate review/consult gate duplicates the final completion check.",
-        "Keep one plan gate (for complex/excluded work) and one final criteria check; make extra consults opt-in and measure `unique=` value.",
-    ),
+PATTERNS: list[tuple[str, str, str, str, re.Pattern, str, str]] = [
+    # (rule_id, group, severity, confidence, regex, summary, action)
     (
         "H1-VAGUE-BUDGET-NARROW-READ",
         "Harness / Hidden or contradictory budget",
@@ -191,7 +100,6 @@ PATTERNS: list[tuple[str, str, str, str, re.Pattern, bool, str, str]] = [
         re.compile(
             r"(?i)(?:\byour budget is limited\b.*\bnarrow line windows\b|\bread narrow line windows\b)"
         ),
-        False,
         "Hidden numeric budget paired with 'read narrow line windows' contradicts whole-file reading and increases PARTIAL runs.",
         "Inject actual numeric spend/turn limits cache-safely at run start and instruct whole-file reading where findings depend on it.",
     ),
@@ -203,7 +111,6 @@ PATTERNS: list[tuple[str, str, str, str, re.Pattern, bool, str, str]] = [
         re.compile(
             r"(?i)(?:do not retry or work around it;\s*tell\s+\w+|if\s+\w+\s+really wants this,\s*ask (?:him|her|them) to type)"
         ),
-        False,
         "Guard denial tells the agent to 'ask/tell human' or forbids narrower alternatives, dead-ending unattended/subagent runs.",
         "Keep the security check untouched; add an unattended fallback ('return as a blocker in your final report') and name allowed alternatives.",
     ),
@@ -213,14 +120,6 @@ PATTERNS: list[tuple[str, str, str, str, re.Pattern, bool, str, str]] = [
 # Each alternative in PATTERNS must contain at least one of its rule's literals.
 # Use fast substring searches over the file before running the exact line rules.
 ANCHORS = {
-    "P1": ("check your work", "verify everything", "always double", "read every file", "look up the order"),
-    "P2": ("<brainstorm>", "<thinking>", "<chain_of_thought>", "<scratchpad>", "think step",
-           "show your", "explain your", "write out your thinking"),
-    "P3": ("extra care", "critical!", "important!", "you must always", "strictly mandatory"),
-    "P4": ("never write code", "never edit code", "even a one", "delegate all", "delegate every",
-           "always delegate fact", "never make the edit"),
-    "P5": ("review every tool", "check every intermediate", "before you report done",
-           "before declaring a task done", "runs beside every pro"),
     "H1": ("narrow line windows",),
     "H4": ("do not retry or work around it;", "really wants this,"),
 }
@@ -313,7 +212,7 @@ def _check_bypass_flags(path: Path, raw: str, findings: list[Finding], *,
     return True
 
 
-def scan_text_file(path: Path, raw: str, findings: list[Finding], stats: dict,
+def scan_text_file(path: Path, raw: str, findings: list[Finding],
                    *, json_config: bool = False) -> None:
     harness = _infer_harness(path)
     pstr = path.as_posix()
@@ -332,24 +231,14 @@ def scan_text_file(path: Path, raw: str, findings: list[Finding], stats: dict,
         gate = re.compile(b"|".join(map(re.escape, present)))
         candidates = ((n, line) for n, line in candidates if gate.search(_fold(line)))
     for lineno, line in candidates:
-        for rule_id, group, sev, conf, rx, use_keep, summary, action in rules:
+        for rule_id, group, sev, conf, rx, summary, action in rules:
             if not rx.search(line):
                 continue
-            if rule_id in {"P2-REASONING-SCAFFOLD", "P1-VERIFICATION-RITUAL"} and META_BAN_RE.search(line):
-                stats["meta_suppressed"] += 1
-                continue
-            if use_keep and KEEP_LIST_LINE_RE.search(line):
-                stats["keep_list_suppressed"] += 1
-                continue
-            # Adjust confidence for Gemini-specific P2
-            adj_sev, adj_conf = sev, conf
-            if rule_id == "P2-REASONING-SCAFFOLD" and harness == "gemini":
-                adj_sev, adj_conf = "low", "medium"
             findings.append(Finding(
                 rule_id=rule_id,
                 group=group,
-                severity=adj_sev,
-                confidence=adj_conf,
+                severity=sev,
+                confidence=conf,
                 harness=harness,
                 path=pstr,
                 line=lineno,
@@ -625,7 +514,8 @@ def _check_auto(path: Path, data: dict, permissions: dict,
         if gaps:
             _environment(findings, path, "E2-AUTOMODE-UNCONFIGURED-PUSH", "medium",
                          "Missing " + " and ".join(gaps), "Auto Mode can allow a default-branch push.",
-                         "Run /auto-mode-setup and claude auto-mode critique. Guard git push in permissions.ask for Bash and PowerShell.")
+                         "Read autoMode.allow first: a push rule the user wrote there is their decision, so keep it and only check that "
+                         "force-push is on ask. Otherwise run /auto-mode-setup and guard git push in permissions.ask for Bash and PowerShell.")
 
 
 def _check_global(path: Path, deny: list[tuple[str, str]], findings: list[Finding]) -> None:
@@ -650,7 +540,8 @@ def _check_global(path: Path, deny: list[tuple[str, str]], findings: list[Findin
     if gaps:
         _environment(findings, path, rule, "high", "Missing " + ", ".join(gaps),
                      "Destructive Git or PR commands lack deny rules.",
-                     "Deny the listed commands in Bash and PowerShell.")
+                     "Deny the listed commands in Bash and PowerShell. If the user wrote a PR merge rule in autoMode.allow, "
+                     "keep it and only check that gh pr merge --admin is on ask or deny.")
 
 
 def _check_permissions(path: Path, data: dict, findings: list[Finding]) -> None:
@@ -1240,7 +1131,7 @@ def scan_cross_config_checks(index: Inventory, findings: list[Finding]) -> None:
 def run_audit(roots: list[Path]) -> dict:
     findings: list[Finding] = []
     index = _inventory(roots)
-    stats = {"files_scanned": len(index.files), "keep_list_suppressed": 0, "meta_suppressed": 0}
+    stats = {"files_scanned": len(index.files)}
     references = set()
     for key, (path, size) in index.files.items():
         settings = path.absolute() if _is_settings(path) else key if _is_settings(key) else None
@@ -1278,7 +1169,7 @@ def run_audit(roots: list[Path]) -> dict:
         if path.suffix.lower() == ".sh" and not (settings or hooks):
             _check_stop(path, raw, findings)
         else:
-            scan_text_file(path, raw, findings, stats, json_config=key.suffix.lower() == ".json")
+            scan_text_file(path, raw, findings, json_config=key.suffix.lower() == ".json")
 
     for repo_root, relative in sorted(references):
         path = repo_root / relative
@@ -1329,8 +1220,6 @@ def render_markdown(report: dict) -> str:
         "",
         f"- **Files scanned:** {st['files_scanned']}",
         f"- **Findings:** {s['total_findings']} (high: {s['by_severity']['high']}, medium: {s['by_severity']['medium']}, low: {s['by_severity']['low']})",
-        f"- **Keep-List protected lines (never flagged):** {st['keep_list_suppressed']}",
-        f"- **Meta-ban lines ignored (docs forbidding anti-patterns):** {st['meta_suppressed']}",
         "",
         "## Findings by Rule",
         "",

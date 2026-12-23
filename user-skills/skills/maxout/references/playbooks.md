@@ -1,7 +1,7 @@
 # Maxout Playbooks (Tobi + Astra Turbo Briefs & Anti-Cheat Scripts)
 
 Copy-pasteable dispatch mechanics for `/maxout`. Keep every brief free of raw secrets/PII.
-- Codex quota/account mapping & Fable 5.2 rotation: `~/.gemini/config/skills/auto-orchestrate/references/astra-workers.md`
+- Codex quota/account mapping & Opus 5.6 rotation: `~/.gemini/config/skills/auto-orchestrate/references/astra-workers.md`
 - Harden invariant/mutation/prompt-stress recipes: `~/.agents/skills/harden/references/modes.md`
 - Real-user `verify/SKILL.md` template & cloud `on-stop.sh` hook rules: `~/.agents/skills/create-verification-skill/SKILL.md`
 
@@ -46,14 +46,16 @@ Compare-Object (Get-Content "<LEAD_SCRATCH>\bench-manifest.sha256") $current
 1. Call `orchestrator_capabilities` once per thread; pick home with `codex-fast-home.cmd build` (respect client pin; map home -> `providerInstanceId` via `~/.gemini/config/skills/auto-orchestrate/references/astra-workers.md`).
 2. Confirm `>50%` headroom right before dispatch:
    ```powershell
-   py.exe -3.12 -I $HOME/bin/codex-helper-quota.py <INSTANCE_ID>
+   py.exe -3.12 -I C:/Users/<you>/bin/codex-helper-quota.py <INSTANCE_ID>
    ```
    - `"eligible": true`: use **Astra Turbo (`persistent`)** on multi-slice/tough targets, or `high`/`xhigh` on tiny 1–3 file tasks (CLI: `codex -p turbo`).
-   - `"eligible": false` / blocked: **do not** dispatch Astra, cycle accounts, or pay overflow — run permitted work locally in Neon (Phase 5 blind review -> fresh read-only **Fable 5.2**, never Gemini self-review) or report the quota block.
+   - `"eligible": false` / blocked: **do not** dispatch Astra, cycle accounts, or pay overflow — run permitted work locally in Neon (Phase 5 blind review -> fresh read-only **Opus 5.6**, never Gemini self-review) or report the quota block.
 
 ---
 
 ## 2. Exact T3 Dispatch Payload & Worker Briefs
+
+**Claude builder (default on a Claude session):** the lead builds inline, or sends sizeable independent parts to `model-router:builder` / a T3 `claude-opus-5-6` delegate. Use the same brief with these changes: from "Astra Turbo Authorization" keep only the stop-budget, self-unblocking and (Track B) per-slice snapshot lines; drop the fan-out and self-loop lines, plus the subagent count and self-loop result in "Report Back" (keep out-of-scope `Follow-ups`); change every "Neon" to "the lead"; and add "Start no subagents". The payload below is for the Astra Turbo seats.
 
 Omit `runtimeMode` (inherits access mode; never pass `"approval-required"`). Dispatch Phase 2 and Phase 3 as separate handoffs on heavy repos so the Phase 2 stop budget never starves Harden.
 
@@ -97,14 +99,14 @@ A cracked principal engineer reviewed this scope (<FEATURE_OR_BUG_SUMMARY>) and 
 ## Hard Contracts, Harden & Verify Deliverables
 1. **Scope & contracts:** `<REPO_PATH>` ONLY. Preserve public callers and stored formats: `<EXACT_CONTRACTS>`.
 2. **Existing tests untouched:** Edit existing tests ONLY where named (<NAMED_TESTS_OR_NONE>); otherwise leave untouched and report clashes.
-3. **Automatic Unslop:** Simplify duplicated/tangled logic in touched files; no unrelated refactors or cosmetic churn.
+3. **Automatic Unslop & Guarded Tiny-Dependency Audit:** Simplify duplicated/tangled logic in touched files; no unrelated refactors or cosmetic churn. If scope includes cleanup or touches dependency manifests, flag/replace only trivial single-purpose packages (e.g., `slugify`, `nanoid`, `js-cookie`) with native/stdlib code — **never** rewrite crypto, auth/JWT, date/tz math, HTML/SQL sanitizers, or protocol parsers; prove `0` diffs across **200+ seeded edge-case inputs** (old package vs. native helper) before removing any package (client repos: report candidates read-only unless approved in scope).
 4. **Scoped Phase 3 Harden (zero unapproved packages; recipes in `~/.agents/skills/harden/references/modes.md`):**
    - **Bug fix:** seeded property test covering the bug class, proved **FAIL** on baseline scratch worktree (`HEAD` + `<SCRATCH>/baseline/` if dirty) -> **PASS** on working tree.
    - **Brand-new high-risk logic (auth/billing/sync/webhooks/parsers):** top `REQUIRES / ENSURES / FRAME / MODEL BOUNDARY` invariants (`REQUIRES: none (adversarial)` on entrypoints) + impatient-user interleavings + 2–3 mutant Targeted Mutation Check (backup `<SCRATCH>/pre-mutate/`, restore + verify 100% SHA-256 match).
    - **AI/MCP change:** 15–20 offline adversarial `prompt-stress` prompts (`0 FAIL`).
    - **Caller table** (`UNCHANGED`/`CHANGED`/`UNVERIFIED`) + targeted timing check if latency/lag was named.
 5. **Scoped Phase 4 Real-User Verify (`~/.agents/skills/create-verification-skill/SKILL.md`):** exercise live feature/fix end-to-end (real API/CLI/DB or localhost UI via `browser-harness` with `0` console/network errors + PNGs; break 1 new E2E check once via `<SCRATCH>/pre-break/` backup + SHA-256 restore).
-6. **CPU & Windows rules:** Serialize heavy builds/typechecks/tests via `py.exe -3.12 -I $AGENT_CPU_RUN -- ...`. Node `child_process`: `windowsHide: true`, never `detached: true` on `win32`; Python `subprocess`: `CREATE_NO_WINDOW`.
+6. **CPU & Windows rules:** Serialize heavy builds/typechecks/tests via `py.exe -3.12 -I C:/Users/<you>/PCOpt-Backup/AgentCPU/run.py -- ...`. Node `child_process`: `windowsHide: true`, never `detached: true` on `win32`; Python `subprocess`: `CREATE_NO_WINDOW`.
 7. **No commits, pushes, deploys, stashes, resets, or external writes.**
 
 ## Report Back
@@ -147,8 +149,8 @@ They confirmed a structural 10x–100x win (and up to 99.9% cuts in CPU, RAM, st
 2. **Frozen benchmark & oracle (READ-ONLY — HASH-VERIFIED BY NEON):** `<EXACT_BENCH_COMMAND>` -> must match `<ORACLE_EXPECTATION>`.
 3. **Offline & zero unapproved packages;** preserve public callers, exports, and stored formats: `<EXACT_PUBLIC_CONTRACTS>`.
 4. **Existing tests untouched:** Edit existing tests ONLY where named (<NAMED_TESTS_OR_NONE>); otherwise leave untouched and report clashes.
-5. **Automatic Unslop:** Simplify duplicated/tangled logic in touched code; revert slices that do not beat noise.
-6. **CPU & Windows rules:** Serialize heavy builds/typechecks/tests via `py.exe -3.12 -I $AGENT_CPU_RUN -- ...`. Run benchmarks directly (NOT CPU-wrapped). Node `child_process`: `windowsHide: true`, never `detached: true` on `win32`; Python `subprocess`: `CREATE_NO_WINDOW`.
+5. **Automatic Unslop & Guarded Tiny-Dependency Audit:** Simplify duplicated/tangled logic in touched code; revert slices that do not beat noise. Where bundle size, install/build time, or startup cost matters, audit for trivial single-purpose packages (e.g., `slugify`, `nanoid`, `js-cookie`) replaceable by native/stdlib code — **never** rewrite crypto, auth/JWT, date/tz math, HTML/SQL sanitizers, or protocol parsers; prove `0` diffs across **200+ seeded edge-case inputs** (old package vs. native helper) before removing any package (client repos: report candidates read-only unless approved in scope).
+6. **CPU & Windows rules:** Serialize heavy builds/typechecks/tests via `py.exe -3.12 -I C:/Users/<you>/PCOpt-Backup/AgentCPU/run.py -- ...`. Run benchmarks directly (NOT CPU-wrapped). Node `child_process`: `windowsHide: true`, never `detached: true` on `win32`; Python `subprocess`: `CREATE_NO_WINDOW`.
 7. **Phase 3 Harden (if combined; recipes in `~/.agents/skills/harden/references/modes.md`):** 200+ seeded differential inputs (isolated scratch `git worktree` at `HEAD` + `<SCRATCH>/baseline/` if dirty), strict `REQUIRES / ENSURES / FRAME / MODEL BOUNDARY` invariants + impatient-user interleavings, time-travel or 2–3 mutant check (`<SCRATCH>/pre-mutate/` backup + SHA-256 restore), caller table + route crawl + perf guard, `prompt-stress` (15–20 prompts, `0 FAIL`) if AI/MCP.
 8. **No commits, pushes, deploys, stashes, resets, or external actions.**
 
@@ -166,4 +168,4 @@ They confirmed a structural 10x–100x win (and up to 99.9% cuts in CPU, RAM, st
 
 - **Phase 3 Harden:** Full `REQUIRES / ENSURES / FRAME / MODEL BOUNDARY` template, dirty-baseline worktree time-travel, `<SCRATCH>/pre-mutate/` SHA-256 restore guard, and `prompt-stress` protocol live in `~/.agents/skills/harden/references/modes.md`.
 - **Phase 4 Verify:** Full `verify/SKILL.md` template, 3 AM List, deliberate break-test, 3 consecutive clean runs, and cloud `.claude/hooks/on-stop.sh` rules (exit `2` on fail, stderr + stdout fallback, 3-try cap, `CLAUDE_CODE_REMOTE=true`, `permissions.deny`) live in `~/.agents/skills/create-verification-skill/SKILL.md`. Maxout adds pre/post **Tree Snapshot** verification (allowlisting new/updated verify files; **never stash, reset, or commit Phase 2–3 work** — keep uncommitted Phase 2–3 diffs intact in generated verify Cleanup sections too) and `<SCRATCH>/pre-break/` SHA-256 restore.
-- **Phase 5 Blind Review:** Primary `python $MODEL_ROUTER_HOME/scripts/fable-review.py --no-fallback ...`. If dry/rate-limited, rotate `claude-fable-5-2` across all eligible Claude Max accounts (`python $MODEL_ROUTER_HOME/scripts/t3-pick-login.py --exclude <tried>`, respecting client pins + Tree Snapshot check, omitting `runtimeMode`) **before** ever falling back to `claude-opus-5-5` (`xhigh`). Optional advisory co-review: `opencode` `google-ai-plan/gemini-4-carbon` (`high`, never `xhigh`, while the bonus lasts) with output-pacing (*"Inspect concisely, emit tool calls early, report verified P1/P2 blockers with `file:line` before output limits"*). Full rules: `~/.gemini/config/skills/auto-orchestrate/references/astra-workers.md`.
+- **Phase 5 Blind Review:** Primary `python C:/Users/<you>/model-router/scripts/fable-review.py --no-fallback ...`. If dry/rate-limited, rotate `claude-opus-5-6` across all eligible Claude Max accounts (`python C:/Users/<you>/model-router/scripts/t3-pick-login.py --exclude <tried>`, respecting client pins + Tree Snapshot check, omitting `runtimeMode`) **before** ever falling back to `model-router:reviewer`. Optional advisory co-review: `opencode` `google-ai-plan/gemini-4-carbon` (`high`, never `xhigh`, while the bonus lasts) with output-pacing (*"Inspect concisely, emit tool calls early, report verified P1/P2 blockers with `file:line` before output limits"*). Full rules: `~/.gemini/config/skills/auto-orchestrate/references/astra-workers.md`.
